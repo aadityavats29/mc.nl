@@ -188,12 +188,13 @@ for (const [tag, vp, touch] of [['desktop', { width: 1440, height: 900 }, false]
   await page.addStyleTag({ content: 'astro-dev-toolbar{display:none !important}' });
   // find a haircut + price
   await page.locator('#treatments').scrollIntoViewIfNeeded();
-  const priceVisible = await page.locator('.alt-featured-row', { hasText: 'Haircut' }).first().locator('.alt-featured-price').isVisible();
+  await page.check('input[name="alt-finder"][value="haircut"]', { force: true });
+  const priceVisible = await page.locator('#finder-haircut').isVisible() && /€35/.test(await page.locator('#finder-haircut').textContent());
   // see an example
   await page.locator('.alt-pair').scrollIntoViewIfNeeded();
   const exampleVisible = await page.locator('.alt-pair').isVisible();
   // reach the request with the haircut carried over
-  await page.locator('.alt-featured-row', { hasText: 'Haircut' }).first().locator('.alt-featured-book').click();
+  await page.locator('#finder-haircut a:has-text("Request this")').first().click();
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(600);
   const preselected = await page.locator('#bk-service').inputValue();

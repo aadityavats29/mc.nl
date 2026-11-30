@@ -1,0 +1,229 @@
+{
+ "stylist-portrait-light": {
+  "w": 3963,
+  "h": 5504,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/02. About/About the hairstylist/DSC_0664.JPG"
+ },
+ "philosophy-look": {
+  "w": 3864,
+  "h": 5135,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/02. About/Philosophy MC/NEW/IMG_3239.jpeg"
+ },
+ "cut-coach-chair": {
+  "w": 1875,
+  "h": 3000,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/01. Home/New images/IMG_1202.jpeg"
+ },
+ "haircut-lob-new": {
+  "w": 2721,
+  "h": 3709,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/01. Home/New images/IMG_1198.jpeg"
+ },
+ "gents-texture": {
+  "w": 3427,
+  "h": 4684,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/03. Treatments/Haircuts/Haircuts Gents/IMG_3854.JPG"
+ },
+ "gents-short": {
+  "w": 2299,
+  "h": 3427,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/03. Treatments/Haircuts/Haircuts Gents/IMG_5351.JPG"
+ },
+ "ladies-blowdry": {
+  "w": 3855,
+  "h": 5140,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/03. Treatments/Haircuts/Haircuts Ladies/IMG_7809.jpeg"
+ },
+ "ladies-lob": {
+  "w": 3085,
+  "h": 5141,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/03. Treatments/Haircuts/Haircuts Ladies/IMG_7813.jpeg"
+ },
+ "workshop-curls": {
+  "w": 1700,
+  "h": 1275,
+  "widths": [
+   480,
+   800,
+   1200
+  ],
+  "src": "Website/Website pages/09. Workshops/workshop-curls.jpg"
+ },
+ "workshop-blowdry": {
+  "w": 2160,
+  "h": 1620,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/09. Workshops/workshop-blowdrying-v2.jpg"
+ },
+ "workshop-fringe": {
+  "w": 2390,
+  "h": 1792,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Website pages/09. Workshops/Ponycut2.jpg"
+ },
+ "work-before-brown": {
+  "w": 2999,
+  "h": 4970,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Images/Before.jpeg"
+ },
+ "work-after-brown": {
+  "w": 2999,
+  "h": 4970,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Images/After.jpeg"
+ },
+ "curls-back": {
+  "w": 1531,
+  "h": 2282,
+  "widths": [
+   480,
+   800,
+   1200
+  ],
+  "src": "Website/Before-After Images/Muriel/IMG_8308.HEIC"
+ },
+ "grey-bob": {
+  "w": 1791,
+  "h": 2865,
+  "widths": [
+   480,
+   800,
+   1200
+  ],
+  "src": "Website/Before-After Images/Jana/IMG_9977.heic"
+ },
+ "haircut-bob": {
+  "w": 1754,
+  "h": 2823,
+  "widths": [
+   480,
+   800,
+   1200
+  ],
+  "src": "Website/Before-After Images/Corps/IMG_8234.HEIC"
+ },
+ "haircut-short": {
+  "w": 2442,
+  "h": 4341,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Before-After Images/Thijs/IMG_4788.JPG"
+ },
+ "grey-long": {
+  "w": 1904,
+  "h": 3893,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Before-After Images/Connie/IMG_0031.HEIC"
+ },
+ "colour-copper": {
+  "w": 2998,
+  "h": 4570,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Before-After Images/Patricia/IMG_4915.JPG"
+ },
+ "care-waves": {
+  "w": 2785,
+  "h": 4799,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Before-After Images/Carine/IMG_0016.HEIC"
+ },
+ "curls-long": {
+  "w": 2785,
+  "h": 4741,
+  "widths": [
+   480,
+   800,
+   1200,
+   1800
+  ],
+  "src": "Website/Before-After Images/Maaike/IMG_8423.HEIC"
+ }
+}

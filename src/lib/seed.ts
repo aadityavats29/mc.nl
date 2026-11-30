@@ -1,9 +1,15 @@
 /**
- * First-run seed: loads the approved MC content (master brief + September
- * catalogue, as shipped in src/data/*) into the shared content records, both
- * as draft and as the published revision, so the public site serves the
- * already-approved material immediately and Studio starts from real content.
- * Runs once; an existing database is never overwritten.
+ * First-run seed: loads the approved MC content into the shared content
+ * records, both as draft and as the published revision, so the public site
+ * serves the already-approved material immediately and Studio starts from
+ * real content. Runs once; an existing database is never overwritten.
+ *
+ * 30 Nov 2026: updated throughout for the client's 24 November feedback
+ * (Feedback MC.key + the feedback implementation brief): new About pages,
+ * Cut & Coach, Workshops replacing For Businesses, Blog and the Gracefully
+ * Grey plan retired (kept as unpublished drafts), free first-time colour
+ * consultation, visible colour treatments in booking, neighbourhood-only
+ * location, and the alternate homepage at /althome.
  */
 import { randomBytes } from 'node:crypto';
 import { db, now, getConfig, setConfig } from './db';
@@ -39,7 +45,9 @@ export function ensureSeeded(): void {
      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   );
   for (const img of Object.values(images)) {
-    const clientPhoto = img.source.startsWith('Before-After');
+    const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
+      || img.slug === 'cut-coach-chair' || img.slug.startsWith('gents-') || img.slug.startsWith('ladies-')
+      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-');
     insertMedia.run(
       img.slug, 'static', `/images/${img.slug}`, 'webp', JSON.stringify(img.widths),
       img.w, img.h, img.alt, '', '',
@@ -52,10 +60,12 @@ export function ensureSeeded(): void {
   /* ---- shared settings ---- */
   seedRecord('settings:site', 'settings', 'Business details', {
     name: site.name, tagline: site.tagline,
-    addressLine: site.addressLine, streetAddress: site.streetAddress, locality: site.locality,
+    addressLine: site.addressLine, footerVisitLine: site.footerVisitLine, locality: site.locality,
     phoneDisplay: site.phoneDisplay, phoneIntl: site.phoneIntl, whatsappBase: site.whatsappBase,
-    email: site.email, instagram: site.instagram,
-    availability: site.availability, walkIns: site.walkIns, onLocationArea: site.onLocationArea,
+    email: site.email, emailGeneral: site.emailGeneral,
+    instagram: site.instagram, instagramHandle: site.instagramHandle,
+    availability: site.availability, bookingDays: site.bookingDays,
+    walkIns: site.walkIns, onLocationArea: site.onLocationArea,
     url: site.url,
   });
   seedRecord('settings:nav', 'settings', 'Menus & footer', {
@@ -72,7 +82,7 @@ export function ensureSeeded(): void {
   );
 
   /* ---- service catalogue ---- */
-  const groups: [any, string, boolean][] = [
+  const groups: [any, string, boolean, boolean?][] = [
     [haircuts, 'Haircuts', false],
     [curlyHaircuts, 'Haircuts', false],
     [signatureBlowDry, 'Styling', false],
@@ -85,32 +95,37 @@ export function ensureSeeded(): void {
     ...hairCare.map((g) => [g, 'Hair Care', false] as [any, string, boolean]),
     [recoveryProgramme, 'Hair Care', false],
     [superloop, 'Superloop', false],
-    [gracefullyGrey, 'Gracefully Grey', false],
+    // Gracefully Grey plan RETIRED 24 Nov 2026: preserved as unpublished draft only.
+    [gracefullyGrey, 'Gracefully Grey', false, false],
     [headMassage, 'Massage', false],
-    [coaching, 'Coaching', false],
+    [coaching, 'Cut & Coach', false],
   ];
-  groups.forEach(([g, category, gated], i) =>
+  groups.forEach(([g, category, gated, publish], i) =>
     seedRecord(`service-group:${g.id}`, 'service-group', g.title, {
       ...g, category, consultationGated: gated, order: i,
       globalCondition: g.showGlobalCondition ?? false,
-    })
+    }, publish !== false)
   );
 
   /* ---- treatment pages ---- */
-  const t = (slug: string, extra: any) => {
-    const row = explorerRows.find((r) => r.href === `/treatments/${slug}`)!;
-    seedRecord(`treatment:${slug}`, 'treatment', extra.title ?? row.label, {
-      slug, menuLabel: row.label, summary: row.summary, preview: row.preview,
-      order: explorerRows.findIndex((r) => r.href === `/treatments/${slug}`),
+  const t = (slug: string, extra: any, publish = true) => {
+    const row = explorerRows.find((r) => r.href === `/treatments/${slug}`);
+    seedRecord(`treatment:${slug}`, 'treatment', extra.title ?? row?.label ?? slug, {
+      slug,
+      menuLabel: row?.label ?? extra.title,
+      summary: row?.summary ?? extra.summary ?? '',
+      preview: row?.preview ?? extra.preview ?? '',
+      order: row ? explorerRows.findIndex((r) => r.href === `/treatments/${slug}`) : 99,
       ...extra,
-    });
+    }, publish);
   };
 
   t('haircuts', {
     title: 'Haircuts', metaTitle: 'Haircuts and Signature Blow-Dry',
     seoDescription: 'Haircuts at Maison Coiffure: €35 at every length, including consultation, wash and quick blow-dry. Teen haircuts €30. Signature Blow-Dry from €25.',
     lede: 'Great hair is about the right shape, movement and attention to detail.',
-    media: 'haircut-bob',
+    media: 'ladies-blowdry',
+    mediaExtra: ['gents-texture', 'ladies-lob'],
     body: `Whether you love long layers, natural curls or a fresh new cut, every hairstyle is created to suit you, your hair and your personality. Every haircut includes a personal consultation, hair wash, haircut and quick blow-dry, and there is always enough time to do things properly.
 
 Curly hair asks for its own approach: curls are cut dry, following your natural pattern. You will find the dedicated curly haircut on the [Curls page](/treatments/curls).
@@ -140,17 +155,17 @@ Alongside the cut, curl care nourishes and hydrates the hair, reduces frizz and 
 
   t('colouring', {
     title: 'Colouring', metaTitle: 'Colouring: permanent, semi-permanent and toner',
-    seoDescription: 'Colouring at Maison Coiffure: permanent colour from €49, semi-permanent colour from €39 and toners from €30, always preceded by a personal €25 consultation that is deducted from the agreed treatment.',
+    seoDescription: 'Colouring at Maison Coiffure: permanent colour from €49, semi-permanent colour from €39 and toners from €30. First colour visits start with a free 15-minute consultation.',
     lede: 'Colour that suits your hair, agreed together before anything touches it.',
     media: 'colour-copper',
     body: `Permanent colour provides lasting colour change and grey coverage. Semi-permanent colour adds tone, depth and richness and fades gradually. A toner makes a softer, translucent tonal adjustment, neutralises unwanted warmth or refreshes shine. Neither semi-permanent colour nor toner makes hair lighter.
 
-Before your first colour, toner or highlight treatment we assess your hair history, current condition and desired result in a personal consultation, then agree the service, the time it needs and the estimated price. The €25 consultation fee is fully deducted from the agreed treatment when you proceed.
+If you're new to Maison Coiffure and would like a colour treatment, a free 15-minute colour consultation is required first. During this short appointment we discuss your hair history and wishes, analyse your hair's condition and natural tones, and create a personalised colour plan just for you. This helps us make sure we have the right timing, techniques and tones prepared — and gives you full confidence in your result. Returning colour clients book their agreed treatment directly.
 
-Not sure what to book? Contact Maison Coiffure via WhatsApp for guidance.`,
+Not sure what to book? Whether you're new or just need some help choosing the right treatment, feel free to book a consultation or contact us via WhatsApp. We're happy to guide you — whether it's for a haircut, treatment, or colour.`,
     groups: ['colour-consultation', 'permanent-colour', 'semi-permanent-colour', 'toner'],
-    ctaLabel: 'Book a colour consultation',
-    waMessage: 'Hello Maison Coiffure, I would like to book a Colour and Highlight Consultation.',
+    ctaLabel: 'Book a free colour consultation',
+    waMessage: 'Hello Maison Coiffure, I would like to book a free Colour and Highlight Consultation.',
   });
 
   t('highlights-lowlights', {
@@ -160,12 +175,12 @@ Not sure what to book? Contact Maison Coiffure via WhatsApp for guidance.`,
     media: 'highlights-blonde',
     body: `Foil highlights create carefully placed lighter sections and dimension throughout the hair. Cap highlights create evenly distributed fine highlights and suit short hair and bobs that remain above the shoulders. In both cases a finishing toner is an essential part of the treatment, included in the displayed price and the reserved time, so the result is refined rather than unfinished.
 
-Lowlights add depth instead of light. They are planned personally: in your consultation we look at your current colour, condition and desired result and agree the right combination, time and estimate. Lowlights also play a role in the [Gracefully Grey](/treatments/grey-hair) transition plans.
+Lowlights add depth instead of light. They are planned personally: in your consultation we look at your current colour, condition and desired result and agree the right combination, time and estimate.
 
-A consultation is required before your first highlight treatment; the €25 fee is fully deducted from the agreed treatment.`,
+A free 15-minute consultation is required before your first highlight treatment, so the right timing, techniques and tones are prepared.`,
     groups: ['foil-highlights', 'cap-highlights'],
-    ctaLabel: 'Book a colour consultation',
-    waMessage: 'Hello Maison Coiffure, I would like to book a Colour and Highlight Consultation for highlights.',
+    ctaLabel: 'Book a free colour consultation',
+    waMessage: 'Hello Maison Coiffure, I would like to book a free Colour and Highlight Consultation for highlights.',
   });
 
   t('superloop', {
@@ -183,9 +198,13 @@ Whether a Superloop suits your hair, and how long your appointment needs, is agr
     waMessage: 'Hello Maison Coiffure, I would like to know whether a Superloop suits my hair.',
   });
 
+  /* Gracefully Grey plan RETIRED 24 Nov 2026: kept as an unpublished draft so
+     the copy survives privately in Studio; /treatments/grey-hair redirects. */
   t('grey-hair', {
     title: 'Grey Hair', metaTitle: 'Gracefully Grey: grey-hair transition and care',
-    seoDescription: 'Gracefully Grey at Maison Coiffure: a personal consultation (€25, deducted from your first treatment) and a personalised plan to embrace natural grey or transition from coloured hair.',
+    summary: 'RETIRED: the Gracefully Grey plan is no longer offered.',
+    preview: '',
+    seoDescription: 'Retired page.',
     lede: 'Embrace your natural grey, or grow it out gradually, at your own pace.',
     media: 'grey-bob',
     body: `The Gracefully Grey plan supports clients who want to embrace their natural grey or gradually move away from coloured hair. The objective is a considered transition that suits your current colour, condition, preferences and pace.
@@ -196,7 +215,7 @@ Everything starts with a personal consultation. We assess the regrowth, existing
     groups: ['gracefully-grey'],
     ctaLabel: 'Book a Gracefully Grey consultation',
     waMessage: 'Hello Maison Coiffure, I would like to book a Gracefully Grey consultation.',
-  });
+  }, false);
 
   t('head-massage', {
     title: 'Head Massage', metaTitle: 'Indian Head Massage',
@@ -209,6 +228,36 @@ The extended massage allows more time for the neck and shoulders, where most of 
     groups: ['head-massage'],
     ctaLabel: 'Book an appointment',
     waMessage: 'Hello Maison Coiffure, I would like to book an Indian Head Massage.',
+  });
+
+  /* Cut & Coach: new canonical page per the 24 Nov 2026 feedback and the
+     client's "Cut & Coaching.pages" copy. Body text is hers, verbatim. */
+  t('cut-coach', {
+    title: 'Cut & Coach', metaTitle: 'Cut & Coach: hair, and if you want, coaching',
+    seoDescription: 'Cut & Coach at Maison Coiffure: a real coaching session woven through your cut, colour or treatment, or a separate session without the scissors. The first introduction is free.',
+    lede: 'A real coaching session, in a place you might not expect.',
+    media: 'cut-coach-chair',
+    body: `Most people know what it's like to tell their hairdresser more than they meant to. The chair, the mirror, an hour that is just for you: it lowers your guard. At Maison Coiffure I use that space on purpose. Not for small talk, but for a proper coaching conversation about whatever is on your mind, while I work on your hair. Or without the scissors, if you prefer.
+
+And yes, I know: a hairdresser who has also run companies, worked between Europe and India for fourteen years and is training as a coach and therapist at Phoenix Opleidingen. It's an unusual combination. My CV doesn't fit on one page, and my career doesn't fit in one box either. I stopped apologising for that a while ago. It turns out that everything I've done comes together quite naturally in one chair.
+
+**When it comes up on its own.** Sometimes you book a normal hair appointment and, somewhere between the shampoo and the scissors, we stumble upon something bigger. I won't turn that into a coaching session you didn't ask for. If I think I can help, I may say so. You can then decide whether you'd like to book a session another time or not at all. Coaching isn't therapy and doesn't replace it. If I notice you need a different kind of help, I'll tell you honestly and help you find it. What you share in the chair stays in the chair.
+
+Last but not least: coaching can be done in English or Dutch.
+
+_"You don't need a crisis. You do need a question, or to be willing to find one."_`,
+    readMoreLabel: 'Read more about how a session works',
+    readMore: `**We start with what you actually want.** Most people come in with a complaint: what bothers them, what other people do. Underneath it there is almost always a wish. The first part of a session is finding that wish and turning it into a question we can work with. That question stays at the centre. It's your session, not my agenda. And we can always make another appointment if you need more time.
+
+**I look at patterns, not just situations.** The manager who never listens, the partner who leaves every decision to you, the job you keep outgrowing. Often the situation changes and the pattern stays the same. Together we look at what keeps repeating, where you learned it and what it once did for you. Most patterns started out as a clever solution. They've just outlived their use.
+
+**I take the part of you that resists seriously.** When part of you wants something and another part keeps stopping you, that second part usually has a good reason. Instead of fighting it, we find out what it's trying to protect. That's often where things start to move.
+
+**Who are you in relation to others?** How you give and take. Where you look after others at your own expense, step in as the rescuer, or wait to be rescued. What you carry with you from the family you grew up in. These dynamics show up at work as much as at home.`,
+    priceHeading: 'Ways to book',
+    groups: ['coaching'],
+    ctaLabel: 'Request a Cut & Coach appointment',
+    waMessage: 'Hello Maison Coiffure, I would like to request a Cut & Coach appointment.',
   });
 
   t('salon-party', {
@@ -231,28 +280,30 @@ As the host you provide the setting, drinks and snacks; Maison Coiffure brings a
     waMessage: 'Hello Maison Coiffure, I would like to request a quote for a salon party.',
   });
 
-  /* ---- stylist ---- */
+  /* ---- stylist (new biography supplied 24 Nov 2026, her wording) ---- */
   seedRecord('stylist:founder', 'stylist', 'About the Hairstylist', {
     slug: 'founder',
     displayName: '',            // open item: owner display name not yet supplied
     role: 'Hairstylist & coach, founder of Maison Coiffure',
-    portrait: 'stylist-portrait',
-    intro: "A journey full of unexpected twists and turns, defined by trying new things and taking risks.",
-    specialties: ['Haircuts and curly haircuts', 'Grey-hair transitions', 'Hair care and recovery', 'Coaching alongside hairdressing', 'On-location services'],
+    portrait: 'stylist-portrait-light',
+    intro: 'Whether in a boardroom, between cultures or in my chair, I keep ending up in the same place: next to people in the middle of a change.',
+    specialties: ['Haircuts and curly haircuts', 'Hair care and recovery', 'Coaching alongside hairdressing', 'On-location services'],
     active: true,
     order: 0,
     bookingHref: '/book',
-    story: `There's something quietly powerful about a fresh haircut or style. As Coco Chanel once said, "A woman who cuts her hair is about to change her life." A new cut, colour, or treatment can boost confidence, inspire change, mark a new chapter in life, or simply celebrate it. This transformation, both inside and out, mirrors the way I approach my work, helping individuals and businesses navigate change with clarity and confidence.
+    story: `I am trained at the Nederlandse Kappersakademie, where I qualified as a hairdresser and colour specialist in 2025 and was named the best of my class at the diploma ceremony. I specialise in curls and long hair, and I cut men's hair too. After graduating, I spent time in India cutting hair as a volunteer in orphanages.
 
-My journey has been full of unexpected twists and turns, but it has always been defined by trying new things and taking risks. I am not for nothing an entrepreneur at heart, guided by curiosity, strategic thinking, and a passion for fostering collaboration. In 2014, I co-founded THEY VISUALIZE VALUE in India, a brand consulting and marketing agency, and became the Managing Director. Since then, I have played a key role in driving the strategic and financial growth of the company, ensuring smooth business operations, supporting team development, and overseeing high-level content creation.
+## Before the scissors
 
-Through my work, I gradually became involved in intercultural consultancy, a field I hadn't initially set out to pursue but naturally evolved into. Having lived in India for six years and worked there for over 14 years, I've witnessed firsthand the challenges of cross-cultural collaboration. As I worked with European and Indian teams struggling to understand one another, I found myself in the middle: listening, advising, and bridging cultural gaps. Now, I support businesses and individuals navigating cultural complexities, whether it's expats adapting to new work environments or multinational teams striving for smoother collaboration.
+I'm an entrepreneur at heart. Over the years I've run an events business, a fashion vocational school in Amsterdam and a small factory with tailors. In 2015 I co-founded THEY VISUALIZE VALUE in India, a brand consulting and marketing agency, and for more than ten years I led its operations, finances and people.
 
-While I continue to lead THEY, now in The Netherlands, my passion for helping people navigate change has expanded beyond the corporate world. I am currently training to become a registered therapist and coach, with certification expected in 2027. This step felt like a natural progression from my consulting work, allowing me to help individuals through personal, professional, and cultural transitions.
+I lived in India for six years and have worked there for more than fourteen. I often found myself between European and Indian teams who struggled to understand each other: listening, translating expectations, helping them find a way to work together. That's how I grew into intercultural consultancy, supporting expats and international teams.
 
-Most recently, I embarked on a hairstyling certification at the Nederlands Kappersakademie, where I discovered a unique opportunity to blend hairstyling with coaching. At Maison Coiffure, I offer bespoke hair transformations paired with tailored coaching sessions, helping clients embrace both their inner and outer changes with confidence.
+That work led me to coaching. I'm now in the last year of a three-year training in Professional Communication and Systemic Work at Phoenix Opleidingen in Utrecht.
 
-Whether in business operations, intercultural consultancy, coaching, or hairstyling, my goal remains the same: to empower people through change, ensuring they have the tools, clarity, and confidence to navigate life's transitions with ease.`,
+## Why it fits together
+
+Whether in a boardroom, between cultures or in my chair, I keep ending up in the same place: next to people in the middle of a change. At Maison Coiffure I bring all of that together. Sometimes that means a great haircut. Sometimes it's a conversation that moves something. Sometimes both.`,
   });
 
   /* ---- pages ---- */
@@ -262,35 +313,40 @@ Whether in business operations, intercultural consultancy, coaching, or hairstyl
     slug: '', template: 'home',
     seo: {
       title: 'Maison Coiffure · Personal hair salon in IJburg, Amsterdam',
-      description: 'A small, personal hair salon in IJburg, Amsterdam. Haircuts, curls, colouring, grey-hair care, head massage and optional coaching. By appointment on Wednesday, Friday and Saturday.',
+      description: 'A small, personal hair salon in IJburg, Amsterdam. Haircuts, curls, colouring, hair care, head massage and, if you want, coaching in the same chair. By appointment only.',
     },
     hero: {
       visible: true,
       mediaDesktop: 'hero-wide', mediaMobile: 'hero-curls',
+      line: 'Hair, and if you want, coaching. In the same chair.',
       bookingLabel: 'Book an appointment', bookingHref: '/book',
+      secondaryLabel: 'Discover Cut & Coach', secondaryHref: '/treatments/cut-coach',
     },
     intro: {
       visible: true, watermark: true,
       heading: quote,
       body: "Maison Coiffure is a small, personal hair salon in the stylist's home in IJburg, Amsterdam, and on location. Hairdressing and coaching come together here: you can simply book a haircut, colour or treatment and nothing more, or combine your appointment with an explicitly booked coaching session. You decide what you come for.",
       tagline: 'Personal attention, honest advice and enough time to do things properly.',
-      primaryCta: { label: 'Explore treatments', href: '/treatments' },
+      primaryCta: { label: 'Explore treatments and prices', href: '/treatments' },
       secondaryCta: { label: 'Read the MC Philosophy', href: '/about/philosophy' },
     },
     aboutCards: {
       visible: true, autoMove: true, speed: 'standard',
       heading: 'Get to know Maison Coiffure',
       cards: [
-        { media: 'curls-long', label: 'Philosophy', title: 'MC Philosophy', summary: 'What Maison Coiffure believes, and how hairdressing and optional coaching belong together.', href: '/about/philosophy', cta: 'Read the philosophy', visible: true },
-        { media: 'stylist-portrait', label: 'The person', title: 'About the Hairstylist', summary: 'From entrepreneur and coach to hairstylist: the story behind the chair.', href: '/about/hairstylists', cta: 'Meet the hairstylist', visible: true },
-        { media: 'grey-bob', label: 'Practical', title: 'Visit Maison Coiffure', summary: 'A home salon in IJburg, Amsterdam. Wednesday, Friday and Saturday, by appointment.', href: '/contact', cta: 'Plan your visit', visible: true },
+        { media: 'philosophy-look', label: 'Philosophy', title: 'MC Philosophy', summary: 'What Maison Coiffure believes, and how hairdressing and optional coaching belong together.', href: '/about/philosophy', cta: 'Read the philosophy', visible: true },
+        { media: 'stylist-portrait-light', label: 'The person', title: 'About the Hairstylist', summary: 'From entrepreneur and coach to hairstylist: the story behind the chair.', href: '/about/hairstylists', cta: 'Meet the hairstylist', visible: true },
+        { media: 'cut-coach-chair', label: 'Cut & Coach', title: 'Hair, and if you want, coaching', summary: 'A real coaching session woven through your appointment. The first introduction is free.', href: '/treatments/cut-coach', cta: 'Discover Cut & Coach', visible: true },
+        { media: 'workshop-curls', label: 'Workshops', title: 'Learn it from a hairdresser', summary: 'Curls, blow-drying and cutting workshops in small groups, at the kitchen table.', href: '/workshops', cta: 'See the workshops', visible: true },
+        { media: 'haircut-lob-new', label: 'Treatments', title: 'Treatments & prices', summary: 'Every service with a clear explanation, a transparent price and the time it deserves.', href: '/treatments', cta: 'Explore the catalogue', visible: true },
+        { media: 'grey-bob', label: 'Practical', title: 'Visit Maison Coiffure', summary: 'A home salon in Steigereiland Noord, Amsterdam-IJburg, by appointment only.', href: '/contact', cta: 'Plan your visit', visible: true },
       ],
     },
     brands: { visible: true, autoMove: true, speed: 'standard', heading: 'Brands we work with' },
     explorer: {
       visible: true, heading: 'Inviting to explore, easy to understand',
-      lede: 'Every service has a clear explanation, a transparent price and enough time reserved to do it properly. Colour work always starts with a personal consultation.',
-      footerLink: 'See the complete catalogue, including hair care, recovery, styling and coaching',
+      lede: 'Every service has a clear explanation, a transparent price and enough time reserved to do it properly. First colour visits start with a free consultation.',
+      footerLink: 'See the complete catalogue, including hair care, recovery, styling and Cut & Coach',
     },
     salonParty: {
       visible: true, media: 'care-waves', heading: 'Together, in either location',
@@ -302,73 +358,64 @@ Tell us your preferred location, date, group size and the treatments you are int
     recentWork: { visible: true, heading: 'Recent work', media: ['haircut-bob', 'colour-copper', 'curls-defined'] },
     practical: {
       visible: true, heading: 'Practical, from the start',
-      body: `Boeierstraat 18, Amsterdam - IJburg. Open Wednesday, Friday and Saturday, by appointment only. Walk-ins cannot be accommodated; every visit is by appointment.
+      body: `Steigereiland Noord, Amsterdam-IJburg, by appointment only. Walk-ins cannot be accommodated; every visit is by appointment.
 
-On location, Maison Coiffure works in Amsterdam, Amstelveen and Diemen, for salon parties, companies and care homes.`,
+On location, Maison Coiffure works in Amsterdam, Amstelveen and Diemen — at homes for salon parties and workshops, and in care settings.`,
+      asideHeading: 'Also at Maison Coiffure',
+      asideLinks: [
+        { label: 'Workshops', href: '/workshops', note: 'Curls, blow-drying and cutting, in small groups.' },
+        { label: 'Care Homes', href: '/for-businesses/care-homes', note: 'Gentle, personal care for residents in familiar surroundings.' },
+      ],
     },
   });
 
+  /* MC Philosophy: full text replaced with the client's "MC Philosophy NEW"
+     copy (NEW/Philosophy.pages, her latest 24 Nov revision, verbatim) and
+     her chosen photograph IMG_3239. */
   seedRecord('page:philosophy', 'page', 'MC Philosophy', {
     slug: 'about/philosophy', template: 'standard', eyebrow: 'About',
-    seo: { title: 'MC Philosophy', description: 'About Maison Coiffure: a small, personal home salon in IJburg, Amsterdam that brings hairdressing and optional, explicitly booked coaching together. You decide what you come for.' },
+    seo: { title: 'MC Philosophy', description: "The idea Maison Coiffure is built on: you don't have to choose between taking care of how you look and taking care of what's going on inside. Hair, coaching, or both — you decide what you come for." },
     heading: 'MC Philosophy',
-    lede: 'Maison Coiffure brings two things together that may seem unusual at first: hairdressing and coaching.',
+    lede: "You don't have to choose between taking care of how you look and taking care of what's going on inside.",
     sections: [
-      { id: 's1', type: 'richtext', visible: true, text: `You can simply book a haircut, colour or treatment and nothing more. But you can also choose to combine your hair appointment with a professional coaching session. Because strangely enough, the hairdresser's chair can be a very good place to talk.
+      { id: 's1', type: 'richtext', visible: true, text: `That is the idea Maison Coiffure is built on. It isn't a slogan. It's something I see in my chair again and again.
 
-You're not sitting across from someone in a consulting room. You're doing something for yourself. There is time. And while I'm working with your hair, we can work on whatever is occupying your mind.
+People rarely change their hair for no reason. A new job, the end of a relationship, going grey, coming out of a difficult period, finally feeling at home in yourself. A haircut can mark a change, celebrate one, or give you the push to start one. I take that seriously, without making it heavier than it is.
 
-That might be a change in your career or relationship. A decision you can't quite make. Adjusting to another culture. Patterns you keep running into. Or simply that feeling of knowing something needs to change, without knowing what yet.
+And a good cut is worth it on its own. Not every appointment needs a deeper meaning. The craft comes first: a cut that suits you, colour that works, curls that finally do what they're supposed to. If that's all you came for, that's all you get.
 
-That's where coaching at Maison Coiffure is different from a good conversation with your hairdresser. It is an actual coaching session, with your question at the centre of it. I listen, ask questions, challenge you where useful and help you explore what may be underneath the problem you came in with.
+You decide what you come for. Hair, coaching, or both. I don't bring up deeper topics unless you want me to. You set the depth, not me.
 
-All while cutting your hair, if that's what you've booked.
-
-But not every haircut needs a deeper meaning. If you simply want a great cut, beautiful colour, help with your curls or a treatment for damaged hair, that's exactly what we'll do.
-
-And sometimes it happens the other way around. You book a normal hair appointment and, somewhere between the shampoo and the scissors, we stumble upon something bigger. I won't turn that into an unsolicited coaching session. But if I think I can help, I may tell you. You can then decide whether you'd like to book a separate coaching session another time. You decide what you come for.` },
-      { id: 's2', type: 'richtext', visible: true, text: `## Why hair and coaching?
-
-I came to hairdressing later in life, after many years as an entrepreneur, consultant and coach. I'm also training to become a registered therapist. The combination made more sense to me than I initially expected.
-
-People often change their hair when something else is changing too. A new beginning. Going naturally grey. Recovering from a difficult period. Starting a new job. Ending a relationship. Becoming more comfortable with who they are. But you don't need to be going through a life-changing event to sit in my chair.` },
-      { id: 's3', type: 'richtext', visible: true, text: `## Not quite your typical salon
-
-Maison Coiffure is based in my home, which I have partly transformed into a salon. It has everything I need to do my work properly, without feeling like a traditional salon. It's small, informal and cosy. No rows of chairs and no feeling that someone is waiting for you to leave.
-
-And if you'd rather stay in your own surroundings, I can come to you. I also provide hairdressing services on location, including at homes, companies and care homes.
-
-Maison Coiffure is ultimately built around one simple idea:
-
-**You don't have to choose between taking care of how you look and taking care of what's going on inside.**
-
-**But you absolutely can.**` },
-      { id: 's4', type: 'cta', visible: true, label: 'Curious who is behind the chair? Meet the hairstylist', href: '/about/hairstylists' },
+Time and attention are important. Maison Coiffure has one customer at a time, in a small salon in my home. No rows of chairs and no one waiting for your seat. A place where you can actually think, or not think at all.` },
+      { id: 's2', type: 'cta', visible: true, label: 'Curious who is behind the chair? Meet the hairstylist', href: '/about/hairstylists' },
+      { id: 's3', type: 'cta', visible: true, label: 'Discover Cut & Coach', href: '/treatments/cut-coach' },
     ],
     aside: {
-      media: 'hero-curls',
+      media: 'philosophy-look',
       noteTitle: 'Coaching is always your choice',
-      noteText: 'Ordinary listening and personal attention are part of every appointment and are never charged as coaching. A coaching session is something you explicitly book, at a clear price, in the [treatments catalogue](/treatments#coaching-section).',
+      noteText: 'Ordinary listening and personal attention are part of every appointment and are never charged as coaching. A coaching session is something you explicitly book, at a clear price, on the [Cut & Coach page](/treatments/cut-coach).',
     },
   });
 
   seedRecord('page:hairstylists', 'page', 'About the Hairstylist', {
     slug: 'about/hairstylists', template: 'stylists', eyebrow: 'About',
-    seo: { title: 'About the Hairstylist', description: 'Meet the hairstylist and founder of Maison Coiffure: entrepreneur, intercultural consultant and coach turned hairstylist, blending hairstyling with coaching in a personal home salon.' },
+    seo: { title: 'About the Hairstylist', description: 'Meet the hairstylist and founder of Maison Coiffure: trained at the Nederlandse Kappersakademie, entrepreneur at heart, and next to people in the middle of a change.' },
     heading: 'About the Hairstylist',
-    lede: 'A journey full of unexpected twists and turns, defined by trying new things and taking risks.',
+    lede: 'Next to people in the middle of a change: sometimes that means a great haircut, sometimes a conversation that moves something. Sometimes both.',
   });
 
   seedRecord('page:treatments', 'page', 'Treatments', {
     slug: 'treatments', template: 'treatments-index', eyebrow: 'Treatments',
-    seo: { title: 'Treatments and prices', description: 'The complete Maison Coiffure catalogue: haircuts, curls, colouring, highlights with toner included, hair care and recovery, Gracefully Grey, head massage, optional coaching and on-location services, with transparent prices.' },
+    seo: { title: 'Treatments and prices', description: 'The complete Maison Coiffure catalogue: haircuts, curls, colouring, highlights with toner included, hair care and recovery, head massage, Cut & Coach and on-location services, with transparent prices.' },
     heading: 'The complete catalogue',
-    lede: 'Every service with a clear explanation, a transparent price and the time it deserves. Colour, toner, highlight and Gracefully Grey treatments are agreed in a personal consultation first.',
+    lede: 'Every service with a clear explanation, a transparent price and the time it deserves. First colour, toner or highlight visits start with a free consultation.',
   });
 
+  /* Corporate Salon RETIRED as a public destination 24 Nov 2026 (replaced by
+     Workshops). Preserved as an unpublished draft; URL redirects. */
   seedRecord('page:corporate-salon', 'page', 'Corporate Salon', {
     slug: 'for-businesses/corporate-salon', template: 'business', eyebrow: 'For Businesses',
-    seo: { title: 'Corporate Salon', description: 'Bring Maison Coiffure to your workplace, coworking space or organisation for a tailored salon day of haircuts, treatments and personal care. Request a quote.' },
+    seo: { title: 'Corporate Salon', description: 'Retired page.' },
     heading: 'Corporate Salon',
     lede: 'Bring Maison Coiffure to your workplace or organisation for a tailored day of haircuts, treatments and personal care.',
     media: 'haircut-short',
@@ -379,10 +426,10 @@ Maison Coiffure is ultimately built around one simple idea:
 The programme can draw on the full [Maison Coiffure catalogue](/treatments): haircuts, styling, nourishing treatments and Indian head massages, delivered with the same calm and personal attention as in the salon. Half-day visits and recurring arrangements can be discussed.
 
 Every corporate enquiry is quoted personally. Tell us about your organisation, location and group, and we will design a day that fits.`,
-  });
+  }, false);
 
   seedRecord('page:care-homes', 'page', 'Care Homes', {
-    slug: 'for-businesses/care-homes', template: 'business', eyebrow: 'For Businesses',
+    slug: 'for-businesses/care-homes', template: 'business', eyebrow: 'On location',
     seo: { title: 'Care Homes', description: 'Maison Coiffure for care homes: gentle, personalised haircuts, styling and care treatments for residents in familiar surroundings, arranged with the care team. Request a quote.' },
     heading: 'Care Homes',
     lede: 'Gentle, personalised haircuts, styling and care treatments for residents, in familiar surroundings.',
@@ -404,50 +451,118 @@ Care can happen where it suits the resident best, including gentle haircuts and 
 Payment by family or institutional invoicing can both be discussed. A quiet space, a power socket and warm water are all the setup needs; the enquiry below asks about the practical details. Every arrangement is quoted personally.`,
   });
 
+  /* Blog RETIRED from the public site 24 Nov 2026; preserved as a draft. */
   seedRecord('page:blog', 'page', 'Blog', {
     slug: 'blog', template: 'blog-index', eyebrow: 'Blog',
-    seo: { title: 'Blog', description: 'Notes from Maison Coiffure on grey hair, hair recovery, self-care and care for care-home residents. Articles will appear here as they are written.' },
+    seo: { title: 'Blog', description: 'Retired page.' },
     heading: 'Notes from the salon',
     lede: 'Articles will appear here as they are written: honest, practical pieces at the same unhurried pace as the salon itself.',
     topics: ['Grey hair', 'Hair recovery', 'Self-care', 'Care homes'],
+  }, false);
+
+  /* Workshops: new public destination per the 24 Nov 2026 feedback, using
+     the client's "MC Workshops.pages" copy (verbatim; two obvious typos
+     normalised: "LENGHT"→"length", "Januari"→"January"; the January and
+     March dates are listed under 2026 in the source but follow December
+     2026, so they are presented as 2027 — flagged in the handoff). */
+  seedRecord('page:workshops', 'page', 'Workshops', {
+    slug: 'workshops', template: 'workshops', eyebrow: 'Workshops',
+    seo: { title: 'Workshops at Maison Coiffure', description: 'Curls, blow-drying and cutting workshops at Maison Coiffure: small groups at the kitchen table in Amsterdam, or at your place with 4-6 guests. Early-bird prices and dates.' },
+    heading: 'Workshops at Maison Coiffure',
+    lede: 'Learn it from a hairdresser, at the kitchen table.',
+    intro: `Your hair looks its best when you know what it needs. In my workshops I show you what I do in the chair so you can do it yourself at home. We work in small groups at my home in Amsterdam, or at yours if you are with 4-6 guests, with coffee and none of the salon rush. You can ask anything and you'll leave with a technique you can use straight away.`,
+    workshops: [
+      {
+        id: 'curls',
+        title: 'Curls: care and styling',
+        facts: '2.5 hours · €59 early bird (until 1 December 2026), then €65',
+        media: 'workshop-curls',
+        body: `Curls need their own approach. You'll learn what curls you have, how to wash, nourish and style them so they keep their shape. You'll also find out why a product suddenly seems to stop working after a few weeks, and what to do about it. You also get the best recipe to make your own mask! You practise on each other and on yourself and go home with your own curl brush and a set of reference cards with a lot of valuable information.`,
+      },
+      {
+        id: 'blow-drying',
+        title: 'Blow-drying like a hairdresser',
+        facts: '2.5 hours · €49 early bird (until 1 December), then €54',
+        media: 'workshop-blowdry',
+        body: `You can get that glossy, full salon finish at home. You'll learn which brush to use when, how to build volume and how to get hair smooth and soft without damaging it. You learn about products and you go home with a set of reference cards with a lot of valuable information. You wash and blow-dry each other's hair and your own hair, so you learn it with your own hands.`,
+      },
+      {
+        id: 'cutting',
+        title: 'Cutting: fringe and length',
+        facts: '4 hours · max. 6 participants · €79 early bird (until 31 January 2027), then €89',
+        media: 'workshop-fringe',
+        body: `Learn to trim a fringe, take a little length off and give your kids a simple haircut. Everyone works on their own practice head, and on themselves, so you can practise calmly without anyone sitting under the scissors. I'll teach you my own method for length, which leaves the hair falling nicely rounded once it's cut. For your proper haircut, you can always still come to me. You go home with a scissors and a set of reference cards with a lot of valuable information.`,
+      },
+    ],
+    schedule: [
+      { month: 'December 2026', rows: ['Friday 11 December — Curls 10:00-12:30 · Blow-drying 15:00-17:30', 'Wednesday 16 December — Blow-drying 10:00-12:30 · Curls 15:00-17:30'] },
+      { month: 'January 2027', rows: ['Wednesday 13 January — Curls 10:00-12:30 · Blow-drying 15:00-17:30', 'Wednesday 27 January — Cutting 14:00-18:00', 'Saturday 30 January — Curls 10:00-12:30 · Blow-drying 15:00-17:30'] },
+      { month: 'March 2027', rows: ['Saturday 20 March — Curls 10:00-12:30 · Blow-drying 15:00-17:30', 'Saturday 27 March — Cutting 10:00-14:00'] },
+    ],
+    closing: "Groups are small, so once a workshop is full, it's full. Book your spot with the form below or send a DM on Instagram, and let me know if you'd prefer the workshop in English or Dutch.",
   });
 
   seedRecord('page:gallery', 'page', 'Gallery', {
     slug: 'gallery', template: 'gallery', eyebrow: 'Gallery',
-    seo: { title: 'Gallery', description: 'Recent work from Maison Coiffure: haircuts, curls, colour and grey-hair transitions, photographed in and around the salon.' },
+    seo: { title: 'Gallery', description: 'Recent work from Maison Coiffure: haircuts, curls and colour, photographed in and around the salon.' },
     heading: 'Recent work',
-    lede: 'Real hair, real clients, no filters: haircuts, curls, colour and grey-hair care from the Maison Coiffure chair.',
-    media: ['hero-curls', 'grey-bob', 'colour-copper', 'haircut-bob', 'highlights-blonde', 'curls-defined', 'curls-long', 'grey-long', 'haircut-short', 'care-waves', 'haircut-layers'],
+    lede: 'Real hair, real clients, no filters: haircuts, curls and colour from the Maison Coiffure chair.',
+    media: ['hero-curls', 'grey-bob', 'colour-copper', 'haircut-bob', 'highlights-blonde', 'curls-defined', 'haircut-lob-new', 'curls-long', 'grey-long', 'gents-texture', 'haircut-short', 'care-waves', 'haircut-layers', 'ladies-lob'],
     note: 'More of the day-to-day lives on [Instagram](https://www.instagram.com/maisoncoiffure.nl/). If your hair appears here and you would like it taken down, [let us know](/contact) and it will be.',
   });
 
   seedRecord('page:contact', 'page', 'Contact', {
     slug: 'contact', template: 'contact', eyebrow: 'Contact',
-    seo: { title: 'Contact', description: 'Contact Maison Coiffure in IJburg, Amsterdam: WhatsApp for an appointment on +31 6 41347401. Open Wednesday, Friday and Saturday, by appointment only.' },
+    seo: { title: 'Contact', description: 'Contact Maison Coiffure in Steigereiland Noord, Amsterdam-IJburg: WhatsApp, email or Instagram for general questions. Appointments are requested on the booking page.' },
     heading: 'Say hello',
-    lede: 'The quickest way to reach Maison Coiffure is a WhatsApp message; you will get a personal reply.',
-    brandsLine: 'I work with the following couture brands:',
+    lede: 'Contact is for general questions; you will get a personal reply. To book an appointment, use the booking page.',
+    bookLine: 'To book an appointment, click here',
   });
 
   seedRecord('page:book', 'page', 'Book an appointment', {
     slug: 'book', template: 'book', eyebrow: 'Book',
-    seo: { title: 'Book an appointment', description: 'Request an appointment at Maison Coiffure via WhatsApp. Transparent prices, hair-length guidance and consultation-first colour work. Open Wednesday, Friday and Saturday.' },
+    seo: { title: 'Book an appointment', description: 'Request an appointment at Maison Coiffure via WhatsApp or email. Transparent prices, hair-length guidance and a free first-time colour consultation.' },
     heading: 'Request an appointment',
-    lede: 'Booking is personal here, like everything else: send your request via WhatsApp and we agree the time together. A request is not yet a confirmed appointment.',
+    lede: 'Booking is personal here, like everything else: send your request via WhatsApp or email and we agree the time together. A request is not yet a confirmed appointment.',
     steps: [
       { t: 'Treatment', d: 'Choose what you would like; prices and durations are in the catalogue.' },
       { t: 'Details', d: 'Tell us your hair length and anything we should know.' },
-      { t: 'Date', d: 'Suggest days or times that suit you; we are open Wednesday, Friday and Saturday.' },
+      { t: 'Date', d: 'Suggest days or times that suit you; appointments are on Wednesday, Friday or Saturday.' },
       { t: 'Confirm', d: 'We reply personally to agree the exact time. Your request becomes an appointment once we confirm it.' },
     ],
+  });
+
+  /* Alternate homepage (A1-A7): its own record so the composition of / is
+     untouched. */
+  seedRecord('page:althome', 'page', 'Alternate homepage', {
+    slug: 'althome', template: 'althome',
+    seo: {
+      title: 'Maison Coiffure · Hair, and if you want, coaching',
+      description: 'Maison Coiffure, a personal home salon in Steigereiland Noord, Amsterdam-IJburg. See treatments and prices, examples of recent work, and request an appointment — by appointment only.',
+    },
+    hero: {
+      media: 'hero-wide', mediaMobile: 'hero-curls',
+      heading: 'A personal hair salon in Steigereiland Noord, Amsterdam-IJburg',
+      line: 'Hair, and if you want, coaching. In the same chair.',
+      sub: 'One client at a time, at the salon or at your place — by appointment only.',
+      bookingLabel: 'Request an appointment', bookingHref: '/book',
+      secondaryLabel: 'Explore treatments and prices', secondaryHref: '#treatments',
+    },
+    nextStep: 'Send your request via WhatsApp or email; Maison Coiffure replies personally to confirm the appointment.',
   });
 
   /* ---- reference data ---- */
   seedRecord('settings:booking', 'settings', 'Booking rules', {
     hairLengths, globalPriceCondition,
-    consultationNote: 'A consultation is required before a first colour, toner, highlight or Gracefully Grey treatment, and before major colour changes, colour corrections and hair that has previously been coloured, lightened or chemically treated. The €25 consultation fee is fully deducted from the agreed treatment.',
+    consultationNote: "If you're new to Maison Coiffure and would like a colour, toner or highlight treatment, a free 15-minute colour consultation is required first. We discuss your hair history and wishes, analyse your hair's condition and natural tones, and create a personalised colour plan just for you. Returning colour clients book their agreed treatment directly.",
     allergyNote: 'Please tell us before your appointment about allergies, scalp conditions, sensitivities, medication or previous reactions to colouring products.',
   });
+
+  /* ---- retired URLs (24 Nov 2026): deliberate successors ---- */
+  const addRedirect = db.prepare('INSERT OR REPLACE INTO redirects(from_path, to_path, created_at) VALUES(?,?,?)');
+  addRedirect.run('/blog', '/', now());
+  addRedirect.run('/treatments/grey-hair', '/treatments', now());
+  addRedirect.run('/for-businesses/corporate-salon', '/workshops', now());
 
   if (!getConfig('assistant_token')) {
     setConfig('assistant_token', randomBytes(24).toString('hex'));

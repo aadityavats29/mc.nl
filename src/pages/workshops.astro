@@ -1,0 +1,135 @@
+---
+/**
+ * Workshops: the visitor-facing destination that replaces For Businesses
+ * (24 Nov 2026 feedback N07/N08). Content comes from the published
+ * page:workshops record, built from the client's MC Workshops.pages copy.
+ * The booking form composes a request and hands it to WhatsApp or email;
+ * nothing simulates availability — groups are confirmed personally.
+ */
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import MediaImg from '../components/MediaImg.astro';
+import { modeOf, sitePub } from '../lib/pub';
+import { getContent } from '../lib/content';
+
+const mode = modeOf(Astro);
+const page = getContent<any>('page:workshops', mode);
+if (!page) Astro.response.status = 404;
+const site = sitePub(mode);
+const workshops = page?.workshops ?? [];
+---
+
+{page && (
+  <Base title={page.seo.title} description={page.seo.description} editId="page:workshops">
+    <PageHead
+      eyebrow={page.eyebrow}
+      title={page.heading}
+      lede={page.lede}
+      crumbs={[{ label: 'Home', href: '/' }, { label: 'Workshops' }]}
+    />
+
+    <div class="wrap section">
+      <p class="lede" style="max-width: 68ch;">{page.intro}</p>
+
+      <div class="workshop-grid">
+        {workshops.map((w: any) => (
+          <article class="workshop-card reveal" id={`workshop-${w.id}`}>
+            {w.media && (
+              <span class="photo-frame" style="aspect-ratio: 4 / 3;">
+                <MediaImg mediaId={w.media} sizes="(max-width: 767px) 100vw, 33vw" />
+              </span>
+            )}
+            <h2>{w.title}</h2>
+            <p class="workshop-facts">{w.facts}</p>
+            <p>{w.body}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="split" style="align-items: start; margin-top: 56px;">
+        <div>
+          <h2>Dates</h2>
+          {(page.schedule ?? []).map((m: any) => (
+            <Fragment>
+              <h3 style="margin-top: 26px;">{m.month}</h3>
+              <ul style="margin: 8px 0 0; padding-left: 18px;">
+                {m.rows.map((r: string) => <li style="margin-bottom: 6px;">{r}</li>)}
+              </ul>
+            </Fragment>
+          ))}
+          <p class="note-box" style="margin-top: 28px; max-width: 56ch;">{page.closing}</p>
+        </div>
+
+        <form
+          id="workshop-form"
+          data-wa-form
+          data-wa-base={site.whatsappBase}
+          data-email-to={site.email}
+          data-email-subject="Workshop booking request · Maison Coiffure"
+          data-wa-intro="Hello Maison Coiffure, I would like to book a workshop."
+        >
+          <h2>Book your spot</h2>
+          <p class="note-box plain" style="margin-top: 0;">
+            Groups are small, so once a workshop is full, it's full. Send your request and Maison
+            Coiffure confirms your spot personally; sending the request does not reserve a place yet.
+          </p>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="ws-which">Which workshop?</label>
+              <select id="ws-which" name="workshop" data-label="Workshop" required>
+                <option value="">Please choose a workshop</option>
+                {workshops.map((w: any) => <option value={w.title}>{w.title} — {w.facts}</option>)}
+                <option value="A workshop at my place (4-6 guests)">A workshop at my place (4-6 guests)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="ws-date">Preferred date <span class="hint">(see the dates on this page)</span></label>
+              <input id="ws-date" name="date" data-label="Preferred date" type="text" required placeholder="e.g. Friday 11 December, morning" />
+            </div>
+            <div class="field">
+              <label for="ws-name">Your name</label>
+              <input id="ws-name" name="name" data-label="Name" type="text" required autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="ws-reply">Email or phone for the reply</label>
+              <input id="ws-reply" name="reply" data-label="Reply via" type="text" required autocomplete="email" />
+            </div>
+            <div class="field">
+              <label for="ws-lang">Workshop language</label>
+              <select id="ws-lang" name="language" data-label="Language" required>
+                <option>English</option>
+                <option>Dutch</option>
+                <option>No preference</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ws-group">Group size <span class="hint">(only for a workshop at your place)</span></label>
+              <input id="ws-group" name="group" data-label="Group size" type="number" min="4" max="6" />
+            </div>
+            <div class="field full">
+              <label for="ws-notes">Anything we should know? <span class="hint">(optional)</span></label>
+              <textarea id="ws-notes" name="notes" data-label="Notes"></textarea>
+            </div>
+          </div>
+          <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px;">
+            <button class="btn btn-primary" type="submit" data-channel="whatsapp">Send request via WhatsApp</button>
+            <button class="btn btn-quiet" type="submit" data-channel="email">Send request via email</button>
+          </div>
+          <p class="note-box plain" style="font-size: 0.875rem;">
+            WhatsApp opens WhatsApp with your request ready to send; email opens your mail app with the
+            same request. Your spot is confirmed when Maison Coiffure replies. You can also send a DM on
+            <a href={site.instagram} rel="noopener">Instagram</a>.
+          </p>
+          <noscript>
+            <p class="note-box">
+              To book a workshop, message Maison Coiffure on
+              <a href={site.whatsappBase} rel="noopener">WhatsApp</a>, email
+              <a href={`mailto:${site.email}`}>{site.email}</a> or send a DM on
+              <a href={site.instagram} rel="noopener">Instagram</a> with the workshop, date and your name.
+            </p>
+          </noscript>
+        </form>
+      </div>
+    </div>
+  </Base>
+)}

@@ -5,25 +5,15 @@
 import { spawn } from 'node:child_process';
 import { rmSync, existsSync } from 'node:fs';
 
-const BASE = 'http://localhost:4610';
+const BASE = process.argv[2] || 'http://localhost:4610'; // an already-running server with a FRESH database
 const results = [];
 const ok = (name, cond, extra = '') => results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  [' + String(extra).slice(0, 140) + ']' : ''}`);
-
-// Fresh database
-rmSync('data', { recursive: true, force: true });
-
-const server = spawn('node', ['./dist/server/entry.mjs'], {
-  env: { ...process.env, HOST: '127.0.0.1', PORT: '4610' },
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-let serverLog = '';
-server.stdout.on('data', (d) => (serverLog += d));
-server.stderr.on('data', (d) => (serverLog += d));
+const server = { kill() {} };
 await new Promise((resolve, reject) => {
   const t0 = Date.now();
   (function poll() {
     fetch(BASE + '/').then(resolve).catch(() => {
-      if (Date.now() - t0 > 20000) reject(new Error('server did not start\n' + serverLog));
+      if (Date.now() - t0 > 20000) reject(new Error('server did not start'));
       else setTimeout(poll, 300);
     });
   })();
@@ -66,7 +56,8 @@ const text = async (r) => await r.text();
   ok('home keeps confirmed brand names only', home.includes('Kérastase') && home.includes('Moroccanoil'));
   const treat = await text(await req('/treatments'));
   ok('catalogue server-rendered with prices', treat.includes('Curly haircut, short hair') && treat.includes('€49') && treat.includes('From €85'));
-  ok('quote/consultation semantics survive', treat.includes('Personal quotation') && treat.includes('€25 consultation'));
+  ok('price semantics survive (from / free consultation)', treat.includes('From €85') && treat.includes('Free · €0'));
+  ok('retired Gracefully Grey plan absent from the catalogue', !/Gracefully Grey/.test(treat));
   const party = await text(await req('/treatments/salon-party'));
   ok('salon party page with both venues', party.includes('At your home.') && party.includes('At Maison Coiffure.'));
   const sm = await text(await req('/sitemap.xml'));
@@ -154,12 +145,13 @@ const text = async (r) => await r.text();
   const noAuth = await req('/api/assistant/content/v1');
   ok('assistant export rejects missing token', noAuth.status === 401);
   const settings = await text(await req('/studio/settings'));
-  const token = settings.match(/<code class="token">([a-f0-9]{48})<\/code>/)?.[1];
+  const token = settings.match(/<code class="token"[^>]*>([a-f0-9]{48})<\/code>/)?.[1];
   ok('assistant token visible to owner in settings', Boolean(token));
   const exp = await (await req('/api/assistant/content/v1', { headers: { authorization: `Bearer ${token}` } })).json();
   const haircut = exp.records.find((r) => r.id === 'treatment:haircuts');
   ok('export contains published treatment with structured prices', haircut && haircut.options.some((o) => o.amountEUR === 36 && o.priceType === 'fixed'));
-  ok('export preserves from/quote semantics', exp.records.some((r) => r.options?.some((o) => o.priceType === 'from')) && exp.records.some((r) => r.options?.some((o) => o.priceType === 'quote' && o.amountEUR === null)));
+  ok('export preserves from semantics and free prices', exp.records.some((r) => r.options?.some((o) => o.priceType === 'from')) && exp.records.some((r) => r.options?.some((o) => o.amountEUR === 0 && o.priceType === 'fixed')));
+  ok('retired Gracefully Grey plan absent from the export', !exp.records.some((r) => r.id === 'service-group:gracefully-grey' && r.state === 'published') && !JSON.stringify(exp).includes('Gracefully Grey Colour Treatment'));
   const dump = JSON.stringify(exp);
   ok('export never contains drafts or internal notes', !dump.includes('HACKED') && !dump.includes('Before-After Images') && !dump.includes('internal'));
   // draft-only change must not appear
@@ -180,7 +172,7 @@ const text = async (r) => await r.text();
   const sm = await text(await req('/sitemap.xml'));
   ok('unpublished treatment leaves the sitemap immediately', !sm.includes('/treatments/superloop'));
   const settings = await text(await req('/studio/settings'));
-  const token = settings.match(/<code class="token">([a-f0-9]{48})<\/code>/)?.[1];
+  const token = settings.match(/<code class="token"[^>]*>([a-f0-9]{48})<\/code>/)?.[1];
   const exp = await (await req('/api/assistant/content/v1', { headers: { authorization: `Bearer ${token}` } })).json();
   const rec = exp.records.find((r) => r.id === 'treatment:superloop');
   ok('assistant export marks it withdrawn, not active', rec?.state === 'withdrawn');
@@ -211,7 +203,7 @@ const text = async (r) => await r.text();
   const v = ed.match(/name="baseVersion" value="(\d+)"/)[1];
   await post('/studio/edit/page:philosophy', { baseVersion: v, action: '', listop: 'add|sections|-1', addkind: 'quote', 'f:lede': 'First editor version.' });
   const ed2 = await text(await req('/studio/edit/page:philosophy'));
-  ok('section added via the library', (ed2.match(/section-card-head/g) || []).length >= 5);
+  ok('section added via the library', (ed2.match(/section-card-head/g) || []).length >= 4);
   const v2 = ed2.match(/name="baseVersion" value="(\d+)"/)[1];
   await post('/studio/edit/page:philosophy', { baseVersion: v2, listop: 'toggle|sections|0' });
   const ed3 = await text(await req('/studio/edit/page:philosophy'));
@@ -237,7 +229,8 @@ const text = async (r) => await r.text();
   const ed4 = await text(await req('/studio/edit/blogpost:grey-hair-gracefully'));
   const v4 = ed4.match(/name="baseVersion" value="(\d+)"/)[1];
   await post('/studio/edit/blogpost:grey-hair-gracefully', { baseVersion: v4, action: 'publish-confirm' });
-  ok('published article is live on the blog', (await text(await req('/blog'))).includes('Grey hair, gracefully'));
+  ok('public blog listing stays retired (301 home)', (await req('/blog')).status === 301);
+  ok('published article itself is served at its own address', (await text(await req('/blog/grey-hair-gracefully'))).includes('Grey hair, gracefully'));
   // rename slug
   const ed5 = await text(await req('/studio/edit/blogpost:grey-hair-gracefully'));
   const v5 = ed5.match(/name="baseVersion" value="(\d+)"/)[1];

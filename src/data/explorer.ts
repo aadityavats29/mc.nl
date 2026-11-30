@@ -1,17 +1,19 @@
 /**
- * Treatment explorer rows: the eight treatment submenu destinations.
+ * Treatment explorer rows: the treatment submenu destinations.
  * Summaries and previews use current MC material; prices referenced in
  * previews come from the shared catalogue in services.ts.
+ *
+ * 24 Nov 2026 feedback: Grey Hair (the retired Gracefully Grey plan) is
+ * removed; Cut & Coach is added and also lives in the main menu.
  */
 import {
   haircuts,
   curlyHaircuts,
-  colourConsultation,
   foilHighlights,
   capHighlights,
   superloop,
-  gracefullyGrey,
   headMassage,
+  coaching,
 } from './services';
 
 export interface ExplorerRow {
@@ -23,13 +25,12 @@ export interface ExplorerRow {
 
 const adultCut = haircuts.options[0].amount;
 const curlyCut = curlyHaircuts.options[0].amount;
-const consult = colourConsultation.options[0].amount;
 const foilFrom = foilHighlights.options[0].amount;
 const capFrom = capHighlights.options[0].amount;
 const superloopFrom = superloop.options[0].amount;
-const greyConsult = gracefullyGrey.options[0].amount;
 const massage = headMassage.options[0];
 const massageExt = headMassage.options[1];
+const cutCoach = coaching.options[0];
 
 export const explorerRows: ExplorerRow[] = [
   {
@@ -48,7 +49,7 @@ export const explorerRows: ExplorerRow[] = [
     label: 'Colouring',
     href: '/treatments/colouring',
     summary: 'Permanent colour, semi-permanent colour and toner, agreed together in a personal consultation.',
-    preview: `First colour, toner or highlight bookings start with a €${consult} consultation, fully deducted from the agreed treatment.`,
+    preview: 'First colour, toner or highlight visits start with a free 15-minute consultation; returning colour clients book directly.',
   },
   {
     label: 'Highlights / Lowlights',
@@ -63,16 +64,16 @@ export const explorerRows: ExplorerRow[] = [
     preview: `From €${superloopFrom}. Especially suitable when the hair on top is no longer than 15 cm.`,
   },
   {
-    label: 'Grey Hair',
-    href: '/treatments/grey-hair',
-    summary: 'Gracefully Grey: embrace your natural grey, or transition from coloured hair at your own pace.',
-    preview: `A €${greyConsult} consultation shapes a personal plan and quotation, deducted from your first Gracefully Grey treatment.`,
-  },
-  {
     label: 'Head Massage',
     href: '/treatments/head-massage',
     summary: 'An Indian head massage for the scalp, temples, neck and upper shoulders.',
     preview: `€${massage.amount} for ${massage.duration} or €${massageExt.amount} for ${massageExt.duration} of deep, unhurried calm.`,
+  },
+  {
+    label: 'Cut & Coach',
+    href: '/treatments/cut-coach',
+    summary: 'A real coaching session, in a place you might not expect: woven through your hair appointment.',
+    preview: `Cut & Coach €${cutCoach.amount} within your treatment; a separate coaching session €85 per hour; the first introduction is free.`,
   },
   {
     label: 'Salon Party',

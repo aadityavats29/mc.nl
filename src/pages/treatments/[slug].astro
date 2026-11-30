@@ -50,6 +50,12 @@ const cta = t ? waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would l
       <div class="split" style="align-items: start;">
         <article class="prose">
           <div set:html={renderRichText(t.body)} />
+          {t.readMore && (
+            <details class="read-more">
+              <summary>{t.readMoreLabel ?? 'Read more'}</summary>
+              <div set:html={renderRichText(t.readMore)} />
+            </details>
+          )}
           {t.venues && (
             <Fragment>
               <h2>{t.venues.heading}</h2>
@@ -65,6 +71,15 @@ const cta = t ? waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would l
               <MediaImg mediaId={t.media} sizes="(max-width: 767px) 100vw, 45vw" />
             </div>
           )}
+          {(t.mediaExtra ?? []).length > 0 && (
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+              {t.mediaExtra.map((id: string) => (
+                <div class="photo-frame" style="aspect-ratio: 4 / 5;">
+                  <MediaImg mediaId={id} sizes="(max-width: 767px) 50vw, 22vw" />
+                </div>
+              ))}
+            </div>
+          )}
           <div class="note-box" style="margin-top: 20px;">
             <h4>Ready when you are</h4>
             <p>{site.availability}. Booking works simply via WhatsApp; we confirm the details together.</p>
@@ -75,8 +90,9 @@ const cta = t ? waLinkFor(site, t.waMessage ?? `Hello Maison Coiffure, I would l
         </div>
       </div>
 
+      {t.priceHeading && groups.length > 0 && <h2 style="margin-top: 48px;">{t.priceHeading}</h2>}
       {groups.map((g: any) => (
-        <PriceBlock group={g} headingLevel="h2" conditionText={rules?.globalPriceCondition} />
+        <PriceBlock group={g} headingLevel={t.priceHeading ? 'h3' : 'h2'} conditionText={rules?.globalPriceCondition} />
       ))}
 
       {t.enquiry && (

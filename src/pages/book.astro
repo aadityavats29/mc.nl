@@ -1,9 +1,12 @@
 ---
 /*
- * Booking works via WhatsApp: the form composes an appointment REQUEST; no
- * availability, slots or automatic confirmation are simulated. Actual colour,
- * toner, highlight and Gracefully Grey treatments cannot be requested
- * directly; only their consultations appear here (the consultation gate).
+ * Booking composes an appointment REQUEST and hands it to WhatsApp or email
+ * (24 Nov 2026 feedback B04); no availability, slots or automatic
+ * confirmation are simulated. Per feedback B01/B02 the colour treatments are
+ * listed in the selector directly below the free first-time consultation;
+ * first-time colour guidance is shown before a request is prepared, and
+ * returning clients can request their colour service directly. Per B03 the
+ * hair-length definitions live inside the length control itself.
  * The service list comes from the shared catalogue records.
  */
 import Base from '../layouts/Base.astro';
@@ -27,11 +30,13 @@ const requestable = categories
       .filter((g: any) => g.category === cat)
       .map((g: any) => ({
         ...g,
-        options: g.consultationGated ? [] : g.options.filter((o: any) => o.priceType !== 'quote'),
+        options: g.options.filter((o: any) => o.priceType !== 'quote'),
       }))
       .filter((g: any) => g.options.length > 0),
   }))
   .filter((cat) => cat.groups.length > 0);
+
+const emailTo = site.email ?? site.emailGeneral;
 ---
 
 {page && (
@@ -64,6 +69,8 @@ const requestable = categories
         <form
           data-wa-form
           data-wa-base={site.whatsappBase}
+          data-email-to={emailTo}
+          data-email-subject="Appointment request · Maison Coiffure"
           data-wa-intro="Hello Maison Coiffure, I would like to request an appointment."
         >
           <h2>Your request</h2>
@@ -84,12 +91,17 @@ const requestable = categories
                   </optgroup>
                 ))}
               </select>
+              <p class="hint" style="margin-top: 8px;">
+                First colour or highlights appointment with us? Request the <strong>free Colour and
+                Highlight Consultation (€0)</strong> first; your treatment is then booked at the agreed
+                time and price. Returning colour clients choose their agreed treatment directly.
+              </p>
             </div>
             <div class="field">
               <label for="bk-length">Hair length <span class="hint">(where relevant)</span></label>
               <select id="bk-length" name="length" data-label="Hair length">
                 <option value="">Not sure / not relevant</option>
-                {(rules?.hairLengths ?? []).map((l: any) => <option>{l.name}</option>)}
+                {(rules?.hairLengths ?? []).map((l: any) => <option value={l.name}>{l.label ?? l.name}</option>)}
               </select>
             </div>
             <div class="field">
@@ -97,40 +109,38 @@ const requestable = categories
               <input id="bk-name" name="name" data-label="Name" type="text" required autocomplete="name" />
             </div>
             <div class="field full">
-              <label for="bk-days">Preferred days or times <span class="hint">(Wednesday, Friday or Saturday)</span></label>
-              <input id="bk-days" name="days" data-label="Preferred days/times" type="text" placeholder="e.g. Friday afternoon, or Saturday 21 September" />
+              <label for="bk-days">Preferred days or times <span class="hint">({site.bookingDays ?? 'Wednesday, Friday or Saturday'})</span></label>
+              <input id="bk-days" name="days" data-label="Preferred days/times" type="text" placeholder="e.g. Friday afternoon, or Saturday 12 December" />
             </div>
             <div class="field full">
               <label for="bk-notes">Notes for Maison Coiffure <span class="hint">(optional)</span></label>
               <textarea id="bk-notes" name="notes" data-label="Notes"></textarea>
             </div>
           </div>
-          <p style="margin-top: 22px;">
-            <button class="btn btn-primary" type="submit">Send request via WhatsApp</button>
-          </p>
+          <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px;">
+            <button class="btn btn-primary" type="submit" data-channel="whatsapp">Send request via WhatsApp</button>
+            <button class="btn btn-quiet" type="submit" data-channel="email">Send request via email</button>
+          </div>
           <p class="note-box plain" style="font-size: 0.875rem;">
-            Submitting opens WhatsApp with your request ready to send. Your appointment is agreed and
-            confirmed in the conversation that follows; sending the message does not reserve a slot.
+            WhatsApp opens WhatsApp with your request ready to send; email opens your mail app with the
+            same request addressed to {emailTo}. If your mail app does not open, you can email the same
+            details to <a href={`mailto:${emailTo}`}>{emailTo}</a> yourself. Either way, your appointment
+            is agreed after Maison Coiffure replies; sending the request does not reserve a slot.
           </p>
           <noscript>
             <p class="note-box">
-              To request an appointment, message Maison Coiffure directly on
-              <a href={`tel:${site.phoneIntl}`}>{site.phoneDisplay}</a> (WhatsApp) with your preferred
-              treatment and days.
+              To request an appointment, message Maison Coiffure on
+              <a href={site.whatsappBase} rel="noopener">WhatsApp</a> or email
+              <a href={`mailto:${emailTo}`}>{emailTo}</a> with your preferred treatment,
+              hair length and days.
             </p>
           </noscript>
         </form>
 
         <aside>
           <div class="note-box">
-            <h4>Colour is agreed in person first</h4>
-            <p>{rules?.consultationNote} Book the consultation first; the treatment is then booked at the agreed price and duration.</p>
-          </div>
-          <div class="note-box">
-            <h4>Hair length, in plain words</h4>
-            {(rules?.hairLengths ?? []).map((l: any) => (
-              <p style="margin-bottom: 6px; font-size: 0.9375rem;"><strong>{l.name}:</strong> {l.def}</p>
-            ))}
+            <h4>First colour visit? The consultation is free</h4>
+            <p>{rules?.consultationNote}</p>
           </div>
           <div class="note-box">
             <h4>Good to know</h4>

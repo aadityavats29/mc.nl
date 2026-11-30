@@ -32,11 +32,11 @@ export interface ServiceGroup {
 export function priceLabel(o: ServiceOption): string {
   switch (o.priceType) {
     case 'fixed':
-      return `€${o.amount}`;
+      return o.amount === 0 ? 'Free · €0' : `€${o.amount}`;
     case 'from':
       return `From €${o.amount}`;
     case 'consultation':
-      return `€${o.amount} consultation`;
+      return o.amount === 0 ? 'Free consultation · €0' : `€${o.amount} consultation`;
     case 'quote':
       return 'Personal quotation';
   }
@@ -91,16 +91,21 @@ export const signatureBlowDry: ServiceGroup = {
   ],
 };
 
+/**
+ * 24 Nov 2026 client correction: the first-time colour/highlights
+ * consultation is FREE (€0), not €25, and the old fee-deduction wording is
+ * withdrawn. Copy follows the client's annotated brochure text.
+ */
 export const colourConsultation: ServiceGroup = {
   id: 'colour-consultation',
   title: 'Colour and Highlight Consultation',
   sharedCopy:
-    'A consultation is required before your first colour, toner or highlight treatment at Maison Coiffure. We assess your current colour, hair history, condition and desired result, then agree on the appropriate treatment, appointment duration and estimated price.',
+    "If you're new to Maison Coiffure and would like a colour, toner or highlight treatment, a free 15-minute colour consultation is required first. During this short appointment we discuss your hair history and wishes, analyse your hair's condition and natural tones, and create a personalised colour plan just for you.",
   options: [
-    { name: 'Colour and Highlight Consultation', priceType: 'fixed', amount: 25, duration: '20-30 min' },
+    { name: 'Colour and Highlight Consultation (first colour visit)', copy: 'Free for every new colour, toner or highlight client. We agree the right treatment, timing and estimated price before anything touches your hair.', priceType: 'fixed', amount: 0, duration: '15 min' },
   ],
   notes: [
-    'The €25 consultation fee will be fully deducted from your colour, toner or highlight treatment when you proceed with the agreed appointment.',
+    'This helps us make sure we have the right timing, techniques and tones prepared — and gives you full confidence in your result.',
     'In person is preferred for complex colours, highlights, damaged hair, colour corrections and major changes. A remote consultation is possible by video or telephone, supported by clear photographs taken in natural daylight.',
   ],
 };
@@ -243,6 +248,11 @@ export const recoveryProgramme: ServiceGroup = {
   ],
 };
 
+/**
+ * RETIRED 24 Nov 2026 (client feedback): the Gracefully Grey plan is no
+ * longer offered anywhere on the public site. The definition is kept only so
+ * the content can be preserved privately as an unpublished draft in Studio.
+ */
 export const gracefullyGrey: ServiceGroup = {
   id: 'gracefully-grey',
   title: 'Gracefully Grey',
@@ -283,41 +293,49 @@ export const superloop: ServiceGroup = {
   ],
 };
 
+/**
+ * Renamed and repriced per the client's new Cut & Coach copy (24 Nov 2026,
+ * "Cut & Coaching.pages", Ways to book): Cut & Coach €55 within a treatment,
+ * a separate coaching session €85 per hour, and a FREE introduction.
+ * The client asks for the name "Cut & Coach" everywhere, including booking.
+ */
 export const coaching: ServiceGroup = {
   id: 'coaching',
-  title: 'Coaching at Maison Coiffure',
+  title: 'Cut & Coach',
   sharedCopy:
-    'The hairdresser’s chair offers a natural, less clinical setting in which meaningful conversation can flow more easily. Normal empathy, listening and personal attention remain part of every hair appointment and are never charged as coaching unless you have explicitly booked a coaching service.',
+    'A real coaching session, in a place you might not expect. Your cut, colour or treatment with a proper coaching conversation woven through it — or a separate session without the scissors, if you prefer. Normal empathy, listening and personal attention remain part of every hair appointment and are never charged as coaching unless you have explicitly booked a coaching service.',
   options: [
     {
-      name: 'First Coaching Introduction in the Hairdresser’s Chair',
-      copy: 'A gentle first impression of coaching during your hair treatment. We briefly explore what is happening in your life, where you may feel stuck and what kind of support could help you move forward. This is not a full coaching session.',
-      priceType: 'fixed',
-      amount: 25,
-      duration: 'approx. 20-30 min within your appointment',
-    },
-    {
-      name: 'Coaching in the Hairdresser’s Chair',
-      copy: 'For returning coaching clients. While caring for your hair, we explore a life transition, limiting pattern, difficult decision or emotional block in a setting that feels natural and less formal than a traditional coaching room.',
+      name: 'Cut & Coach',
+      copy: 'Your cut, colour or treatment, with a coaching session woven through it.',
       priceType: 'fixed',
       amount: 55,
-      duration: 'approx. 45-60 min within a suitable treatment',
+      duration: '45-60 min within your treatment',
     },
     {
-      name: 'Private Professional Coaching Session',
-      copy: 'A dedicated, uninterrupted session for people who feel stuck, are experiencing a difficult transition or want to understand recurring emotional or relational patterns.',
+      name: 'Coaching session',
+      copy: 'A separate session at the home salon, at your place or online.',
       priceType: 'fixed',
       amount: 85,
       duration: '60 min',
     },
+    {
+      name: 'Free introduction',
+      copy: "Not sure if this is for you? Start with a free conversation, while scissors are involved.",
+      priceType: 'fixed',
+      amount: 0,
+      duration: 'within your appointment',
+    },
   ],
   notes: [
-    'Coaching is optional and always explicitly booked. If painful or traumatic experiences require deeper attention, or if hypnosis may be helpful, this is only offered during a separate, uninterrupted private session.',
-    'Coaching at Maison Coiffure is intended for personal development and psychosocial support. It does not replace medical, psychiatric or specialist mental-health treatment.',
+    'Just hair is always possible. You decide what you come for.',
+    'Coaching can be done in English or Dutch.',
+    'Coaching is not therapy and does not replace it. If a different kind of help is needed, Maison Coiffure will say so honestly and help you find it. What you share in the chair stays in the chair.',
   ],
 };
 
-/** Categories for the booking journey and treatments index. */
+/** Categories for the booking journey and treatments index.
+ *  24 Nov 2026: the Gracefully Grey plan is retired and no longer offered. */
 export const bookingCategories: { label: string; groups: ServiceGroup[] }[] = [
   { label: 'Haircuts', groups: [haircuts, curlyHaircuts] },
   { label: 'Styling', groups: [signatureBlowDry] },
@@ -325,7 +343,6 @@ export const bookingCategories: { label: string; groups: ServiceGroup[] }[] = [
   { label: 'Highlights', groups: [foilHighlights, capHighlights] },
   { label: 'Hair Care', groups: [...hairCare, recoveryProgramme] },
   { label: 'Superloop', groups: [superloop] },
-  { label: 'Gracefully Grey', groups: [gracefullyGrey] },
   { label: 'Massage', groups: [headMassage] },
-  { label: 'Coaching', groups: [coaching] },
+  { label: 'Cut & Coach', groups: [coaching] },
 ];

@@ -834,3 +834,54 @@ fieldset legend { font-weight: 700; font-size: 0.9375rem; margin-bottom: 8px; pa
   padding: 8px var(--gutter); font-size: 0.8125rem;
 }
 .studio-bar a { color: var(--canvas); font-weight: 700; }
+
+/* --------------------------------------------------------------------------
+   24 Nov 2026 feedback additions
+   -------------------------------------------------------------------------- */
+
+/* H01 · hero positioning line + secondary Cut & Coach link */
+.hero-text { display: grid; justify-items: center; gap: 18px; }
+.hero-line {
+  margin: 0; color: var(--on-primary);
+  font-family: var(--font-display); font-style: italic;
+  font-size: clamp(1.125rem, 2.6vw, 1.625rem);
+  text-shadow: 0 1px 18px rgb(64 51 44 / 0.55);
+  max-width: 26ch;
+}
+.hero-landing-actions { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: center; }
+.hero-secondary-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--on-primary); font-weight: 600; font-size: 0.9875rem;
+  text-decoration: none; text-shadow: 0 1px 14px rgb(64 51 44 / 0.6);
+  border-bottom: 1px solid rgb(255 248 242 / 0.55); padding-bottom: 2px;
+}
+.hero-secondary-link:hover { border-bottom-color: var(--on-primary); }
+
+/* N04 · drawer: link row with a separate, labelled disclosure control */
+.drawer-row { display: flex; align-items: stretch; gap: 4px; }
+.drawer-row > a { flex: 1; }
+.drawer-nav .drawer-row .drawer-disclosure {
+  flex: none; width: 48px; justify-content: center;
+  border-left: 1px solid var(--border);
+}
+
+/* N03 · Cut & Coach read-more */
+details.read-more { margin-top: 1.4em; border: 1px solid var(--border); border-radius: 12px; padding: 0; }
+details.read-more summary {
+  cursor: pointer; font-weight: 700; color: var(--primary);
+  padding: 14px 18px; list-style-position: inside;
+}
+details.read-more summary:hover { color: var(--primary-deep); }
+details.read-more > div { padding: 0 18px 16px; }
+
+/* N07/N08 · workshops */
+.workshop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
+.workshop-card h2 { font-size: 1.45rem; margin-top: 16px; }
+.workshop-card .photo-frame { display: block; }
+.workshop-facts { color: var(--primary); font-weight: 700; font-size: 0.9375rem; margin: 6px 0 10px; }
+.workshop-card p:last-child { font-size: 0.9875rem; }
+@media (max-width: 899px) { .workshop-grid { grid-template-columns: 1fr; } }
+
+/* C01 · Instagram icon link */
+.insta-link { display: inline-flex; color: var(--primary); }
+.insta-link:hover { color: var(--primary-deep); }

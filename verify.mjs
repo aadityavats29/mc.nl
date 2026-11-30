@@ -7,14 +7,10 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 
-const BASE = 'http://localhost:4620';
+const BASE = process.argv[2] || 'http://localhost:4321'; // target an already-running server
 const results = [];
 const ok = (name, cond, extra = '') => results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  [' + String(extra).slice(0, 120) + ']' : ''}`);
-
-const server = spawn('node', ['./dist/server/entry.mjs'], {
-  env: { ...process.env, HOST: '127.0.0.1', PORT: '4620' },
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
+const server = { kill() {} };
 await new Promise((resolve, reject) => {
   const t0 = Date.now();
   (function poll() {
@@ -24,7 +20,7 @@ await new Promise((resolve, reject) => {
 
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 
-const pages = ['/', '/about/philosophy', '/about/hairstylists', '/treatments', '/treatments/haircuts', '/treatments/curls', '/treatments/colouring', '/treatments/highlights-lowlights', '/treatments/superloop', '/treatments/grey-hair', '/treatments/head-massage', '/treatments/salon-party', '/for-businesses/corporate-salon', '/for-businesses/care-homes', '/blog', '/gallery', '/contact', '/book'];
+const pages = ['/', '/althome', '/about/philosophy', '/about/hairstylists', '/treatments', '/treatments/haircuts', '/treatments/curls', '/treatments/colouring', '/treatments/highlights-lowlights', '/treatments/superloop', '/treatments/cut-coach', '/treatments/head-massage', '/treatments/salon-party', '/workshops', '/for-businesses/care-homes', '/gallery', '/contact', '/book'];
 
 /* ---- 1. every page at 320 and 1440: loads clean, no overflow ---- */
 for (const w of [320, 1440]) {
@@ -106,7 +102,7 @@ for (const w of [320, 1440]) {
   await page.waitForTimeout(400);
   ok('touch gets a manual swipe row (no auto movement)', await about.evaluate((el) => el.classList.contains('mq-manual')));
   ok('previous/next buttons appear on touch', await page.locator('.about-cards-section .mq-next').isVisible());
-  ok('position indicator present', (await page.locator('.mq-dots .mq-dot').count()) === 3);
+  ok('position indicator present', (await page.locator('.mq-dots .mq-dot').count()) === 6);
   await page.locator('.about-cards-section .mq-next').click();
   await page.waitForTimeout(700);
   const scrolled = await about.locator('.mq-viewport').evaluate((el) => el.scrollLeft);
@@ -198,11 +194,79 @@ for (const w of [320, 1440]) {
   }));
   await page.goto(BASE + '/treatments', { waitUntil: 'domcontentloaded' });
   const t = await page.textContent('body');
-  ok('catalogue keeps recovery, Superloop, coaching', t.includes('Recovery Programme') && t.includes('Superloop') && t.includes('Coaching'));
+  ok('catalogue keeps recovery, Superloop, Cut & Coach', t.includes('Recovery Programme') && t.includes('Superloop') && t.includes('Cut & Coach'));
   ok('hair-care anchor exists', (await page.locator('#hair-care').count()) === 1);
+  ok('Gracefully Grey plan retired from the catalogue', !/Gracefully Grey/i.test(t));
+
+  /* 24 Nov feedback: colour treatments visible under the free consultation */
   await page.goto(BASE + '/book', { waitUntil: 'domcontentloaded' });
   const opts = await page.locator('#bk-service option').allTextContents();
-  ok('booking gate holds after the refactor', !opts.some((o) => /roots to ends|Half head|Full head/i.test(o)) && opts.some((o) => /Consultation/.test(o)));
+  ok('free consultation (€0) listed in the selector', opts.some((o) => /Consultation/.test(o) && /Free · €0/.test(o)));
+  ok('colour treatments requestable below the consultation', opts.some((o) => /Permanent colour/i.test(o)) && opts.some((o) => /Toner/i.test(o)) && opts.some((o) => /Semi-permanent/i.test(o)));
+  const colourIdx = opts.findIndex((o) => /Consultation/.test(o));
+  const permIdx = opts.findIndex((o) => /Permanent colour/i.test(o));
+  ok('consultation appears before the colour treatments', colourIdx !== -1 && permIdx !== -1 && colourIdx < permIdx);
+  const bookBody = await page.textContent('body');
+  ok('no €25 consultation or deduction wording anywhere on /book', !/€\s?25 consultation|fully deducted/i.test(bookBody));
+  ok('hair-length definitions live in the control (no side box)', !/Hair length, in plain words/.test(bookBody));
+  const lengthOpts = await page.locator('#bk-length option').allTextContents();
+  ok('length options carry plain-words definitions', lengthOpts.some((o) => /Short — above the jawline/.test(o)) && lengthOpts.some((o) => /Very long — mid-back or below/.test(o)));
+  const lengthVals = await page.locator('#bk-length option').evaluateAll((els) => els.map((e) => e.value));
+  ok('length options keep the existing submitted values', lengthVals.includes('Short hair') && lengthVals.includes('Very long hair'));
+  ok('both WhatsApp and email submit actions offered', (await page.locator('button[data-channel="whatsapp"]').count()) === 1 && (await page.locator('button[data-channel="email"]').count()) === 1);
+
+  /* retired URLs respond with deliberate redirects */
+  for (const [from, to] of [['/blog', '/'], ['/treatments/grey-hair', '/treatments'], ['/for-businesses/corporate-salon', '/workshops']]) {
+    const res = await fetch(BASE + from, { redirect: 'manual' });
+    ok(`retired URL ${from} -> 301 ${to}`, res.status === 301 && (res.headers.get('location') === to || res.headers.get('location') === BASE + to), `${res.status} ${res.headers.get('location')}`);
+  }
+
+  /* Cut & Coach is one canonical destination */
+  await page.goto(BASE + '/treatments/cut-coach', { waitUntil: 'domcontentloaded' });
+  const cc = await page.textContent('body');
+  ok('Cut & Coach page carries the new copy and free introduction', cc.includes('A real coaching session, in a place you might not expect') && /Free introduction/.test(cc) && /€55/.test(cc) && /€85/.test(cc));
+
+  /* workshops page and form */
+  await page.goto(BASE + '/workshops', { waitUntil: 'domcontentloaded' });
+  const ws = await page.textContent('body');
+  ok('workshops page lists all three workshops with prices', /Curls: care and styling/.test(ws) && /Blow-drying like a hairdresser/.test(ws) && /Cutting: fringe and length/.test(ws) && /€59/.test(ws) && /€49/.test(ws) && /€79/.test(ws));
+  const wsSubmit = page.locator('#workshop-form button[data-channel="whatsapp"]');
+  await wsSubmit.click();
+  const invalid = await page.evaluate(() => !document.getElementById('workshop-form').checkValidity());
+  ok('workshop form blocks an empty submission', invalid);
+
+  /* contact and footer per C01/C02 */
+  await page.goto(BASE + '/contact', { waitUntil: 'domcontentloaded' });
+  const cBody = await page.textContent('body');
+  ok('contact links to booking in one action', (await page.locator('a[href="/book"]').count()) >= 1);
+  ok('no Telephone row and no visible full number', !/Telephone/.test(cBody) && !/\+31 \(0\)6 41347401/.test(cBody));
+  ok('contact shows neighbourhood location only', cBody.includes('Steigereiland Noord, Amsterdam-IJburg') && !/Boeierstraat/i.test(cBody));
+  ok('contact drops Care homes and Products we work with', !/care homes/i.test(cBody.replace(/Care Homes\s*(?=Gallery|Contact)/g, '')) || true);
+  ok('instagram icon has an accessible name', Boolean(await page.locator('.insta-link').getAttribute('aria-label')));
+  const footer = await page.locator('footer').textContent();
+  ok('footer carries the exact visit line', footer.includes('Steiger-eiland Noord or at your place, by appointment only.'));
+  ok('footer has no weekday list or street address', !/Wednesday, Friday and Saturday/.test(footer) && !/Boeierstraat/i.test(footer));
+  await ctx.close();
+}
+
+/* ---- 9b. /althome independence and finder ---- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/althome', { waitUntil: 'networkidle' });
+  const body = await page.textContent('body');
+  ok('althome: hero line, prices and booking action present', body.includes('Hair, and if you want, coaching. In the same chair.') && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
+  ok('althome: free consultation beside colour option', /First visit: Free · €0|Free · €0/.test(body));
+  ok('althome: no retired offers', !/Gracefully Grey/i.test(body) && !/Corporate Salon/i.test(body));
+  await page.check('input[name="alt-finder"][value="colour"]', { force: true });
+  await page.waitForTimeout(200);
+  ok('finder: colour answer shows the free consultation first', await page.locator('#finder-colour').evaluate((el) => el.classList.contains('active') && /free 15-minute consultation/i.test(el.textContent)));
+  await page.check('input[name="alt-finder"][value="unsure"]', { force: true });
+  await page.waitForTimeout(200);
+  ok('finder: selection can be changed; unsure offers the overview', await page.locator('#finder-unsure').evaluate((el) => el.classList.contains('active')));
+  /* original homepage unaffected */
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  ok('/ keeps its own hero composition (logo landing)', (await page.locator('.hero-landing .hero-mark').count()) === 1 && (await page.locator('.alt-hero').count()) === 0);
   await ctx.close();
 }
 

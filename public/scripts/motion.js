@@ -416,7 +416,15 @@
   /* WhatsApp enquiry forms                                            */
   /* ---------------------------------------------------------------- */
 
+  /* Request forms: compose the same request for WhatsApp or email
+     (24 Nov 2026 feedback B04). The submitting button's data-channel picks
+     the handoff; field values (accents, ampersands, line breaks) are
+     URL-encoded for both channels. */
   Array.prototype.slice.call(document.querySelectorAll('form[data-wa-form]')).forEach(function (form) {
+    var channel = 'whatsapp';
+    Array.prototype.slice.call(form.querySelectorAll('button[type=submit][data-channel]')).forEach(function (btn) {
+      btn.addEventListener('click', function () { channel = btn.getAttribute('data-channel') || 'whatsapp'; });
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!form.reportValidity()) return;
@@ -435,8 +443,37 @@
         if (el.tagName === 'BUTTON' || el.type === 'submit') return;
         if (String(el.value).trim() !== '') lines.push(label + ': ' + String(el.value).trim());
       });
+      /* go() is the single handoff point; the automated acceptance tests
+         observe it via window.__captureHandoff instead of leaving the page. */
+      var go = function (url, newTab) {
+        if (typeof window.__captureHandoff === 'function') return window.__captureHandoff(url);
+        if (newTab) window.open(url, '_blank', 'noopener');
+        else window.location.href = url;
+      };
+      if (channel === 'email' && form.getAttribute('data-email-to')) {
+        var to = form.getAttribute('data-email-to');
+        var subject = form.getAttribute('data-email-subject') || 'Appointment request · Maison Coiffure';
+        var body = lines.join('\r\n');
+        go('mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body), false);
+        return;
+      }
       var base = form.getAttribute('data-wa-base');
-      window.open(base + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+      go(base + '?text=' + encodeURIComponent(lines.join('\n')), true);
     });
   });
+
+  /* Service preselection: /book?service=<option value or prefix> selects the
+     matching treatment so a choice made elsewhere (althome finder, treatment
+     pages) survives into the request. */
+  (function () {
+    var sel = document.getElementById('bk-service');
+    if (!sel) return;
+    var want = new URLSearchParams(window.location.search).get('service');
+    if (!want) return;
+    var opts = Array.prototype.slice.call(sel.options);
+    var hit = opts.filter(function (o) { return o.value === want; })[0] ||
+      opts.filter(function (o) { return o.value.indexOf(want) === 0; })[0] ||
+      opts.filter(function (o) { return o.value.toLowerCase().indexOf(want.toLowerCase()) !== -1; })[0];
+    if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  })();
 })();

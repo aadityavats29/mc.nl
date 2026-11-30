@@ -32,6 +32,8 @@ const facilities = [
   class="enquiry-form"
   data-wa-form
   data-wa-base={site.whatsappBase}
+  data-email-to={site.email}
+  data-email-subject="Quote enquiry · Maison Coiffure"
   data-wa-intro={`Hello Maison Coiffure, I would like to request a quote.`}
 >
   <h2 id="enquire">{heading}</h2>
@@ -142,13 +144,14 @@ const facilities = [
     </div>
   </div>
 
-  <p style="margin-top: 24px;">
-    <button class="btn btn-primary" type="submit">Send enquiry via WhatsApp</button>
-  </p>
+  <div style="margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px;">
+    <button class="btn btn-primary" type="submit" data-channel="whatsapp">Send enquiry via WhatsApp</button>
+    <button class="btn btn-quiet" type="submit" data-channel="email">Send enquiry via email</button>
+  </div>
   <noscript>
     <p class="note-box">
-      To send this enquiry, contact Maison Coiffure directly on
-      <a href={`tel:${site.phoneIntl}`}>{site.phoneDisplay}</a> (WhatsApp) or
+      To send this enquiry, message Maison Coiffure on
+      <a href={site.whatsappBase} rel="noopener">WhatsApp</a> or email
       <a href={`mailto:${site.email}`}>{site.email}</a> with the details above.
     </p>
   </noscript>

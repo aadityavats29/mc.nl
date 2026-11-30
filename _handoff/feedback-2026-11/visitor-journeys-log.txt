@@ -1,0 +1,15 @@
+J1 haircut journey: price visible=true; handoff captured=true; service+length+name survive=true; elapsed=7.0s
+J2 first colour: free-consultation guidance on page=true; CTA leads to=chrome-error://chromewebdata/
+J2 request: option="Colour and Highlight Consultation, Colour and Highlight Consultation (first colour visit) · Free · €0"; €0 survives into request=true
+J3 returning colour: selected "Toner, Short hair · From €30" -> value carries price: true
+J3 returning colour: selected "Semi-permanent colour, Short, mid-lengths and ends · From €39" -> value carries price: true
+J3 returning colour: selected "Permanent colour, Roots only, all hair lengths · From €49" -> value carries price: true
+J3 toner price on overview page=true
+J4 coaching entries converge on one canonical page=true (http://localhost:4321/treatments/cut-coach)
+J4 booking action on page -> https://wa.me/31641347401?text=Hello%20Maison%20Coiffure%2C%20I%20would%20like%20to%20request%20a%20Cut%20%26%20Coach%20appointment.
+J5 workshops: empty submission blocked=true; valid request carries workshop+date+language=true
+J6 email channel: mailto draft to appointments mailbox with service, accents and multiline notes preserved=true
+J7 location: contact+footer compatible neighbourhood wording=true; street address absent=true; contact->booking in one action=true
+J8 althome first-minute (desktop): price visible=true; example visible=true; reached /book with haircut preselected=true; elapsed=2.4s (implementer walkthrough, not an observed customer test)
+J8 althome first-minute (phone): price visible=true; example visible=true; reached /book with haircut preselected=true; elapsed=2.3s (implementer walkthrough, not an observed customer test)
+J9 route independence: /althome renders own composition after refresh=true; / keeps original composition=true; logo still points to /=true

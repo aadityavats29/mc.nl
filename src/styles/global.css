@@ -391,11 +391,15 @@ html.js .site-header.over-hero.solid {
 .hero-landing-content {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 34px; padding: 0 var(--gutter);
+  gap: 34px;
+  /* top padding keeps the mark clear of the floating header (76px) */
+  padding: 104px var(--gutter) 40px;
   text-align: center;
 }
 .hero-mark {
-  width: clamp(220px, 40vw, 680px);
+  /* Square mark sized by BOTH width and the hero's height, so the mark plus
+     the hero line and actions always fit below the header. */
+  width: min(clamp(220px, 40vw, 680px), calc(max(680px, 95svh) - 340px));
   color: var(--on-primary);
   filter: drop-shadow(0 2px 24px rgb(64 51 44 / 0.35));
 }
@@ -404,11 +408,13 @@ html.js .site-header.over-hero.solid {
 .hero-book { border-color: transparent; }
 @media (max-width: 767px) {
   .hero-landing { height: auto; min-height: min(720px, 92svh); }
-  .hero-mark { width: min(70vw, 340px); }
+  .hero-landing-content { padding-top: 88px; }
+  .hero-mark { width: min(70vw, 340px, calc(min(720px, 92svh) - 330px)); }
 }
 @media (max-height: 480px) {
-  .hero-landing { min-height: 420px; height: auto; }
-  .hero-mark { width: min(30vh, 220px); }
+  .hero-landing { min-height: 480px; height: auto; }
+  .hero-landing-content { padding-top: 88px; padding-bottom: 24px; gap: 20px; }
+  .hero-mark { width: min(24vh, 140px); }
 }
 
 /* Hero entrance: once per session, decided pre-paint (html.hero-anim).

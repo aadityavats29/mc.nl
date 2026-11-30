@@ -1,4 +1,12 @@
 ---
+/**
+ * Footer. 24 Nov 2026 feedback: the Visit column carries the client's exact
+ * line ("Steiger-eiland Noord or at your place, by appointment only."), the
+ * private street address and weekday list are gone, the telephone row and
+ * the full number are gone (WhatsApp is a labelled link), and Explore
+ * reflects the new menu (Cut & Coach and Workshops; Blog and Corporate
+ * Salon retired).
+ */
 import Monogram from './Monogram.astro';
 import { waLinkFor } from '../lib/pub';
 
@@ -24,8 +32,7 @@ const year = new Date().getFullYear();
       <div>
         <h4>Visit</h4>
         <address>
-          {site.addressLine}<br />
-          {site.availability}.<br />
+          {site.footerVisitLine ?? 'Steiger-eiland Noord or at your place, by appointment only.'}<br />
           {site.walkIns}
         </address>
       </div>
@@ -34,8 +41,7 @@ const year = new Date().getFullYear();
         <h4>Contact</h4>
         <ul>
           <li><a href={waLinkFor(site, 'Hello Maison Coiffure, I would like to make an appointment.')} rel="noopener">WhatsApp for an appointment</a></li>
-          <li><a href={`tel:${site.phoneIntl}`}>{site.phoneDisplay}</a></li>
-          <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          <li><a href={`mailto:${site.emailGeneral ?? site.email}`}>{site.emailGeneral ?? site.email}</a></li>
           <li><a href={site.instagram} rel="noopener">Instagram</a></li>
         </ul>
       </div>
@@ -44,8 +50,9 @@ const year = new Date().getFullYear();
         <h4>Explore</h4>
         <ul>
           <li><a href="/treatments">Treatments</a></li>
+          <li><a href="/treatments/cut-coach">Cut &amp; Coach</a></li>
+          <li><a href="/workshops">Workshops</a></li>
           <li><a href="/treatments/salon-party">Salon Party</a></li>
-          <li><a href="/for-businesses/corporate-salon">Corporate Salon</a></li>
           <li><a href="/for-businesses/care-homes">Care Homes</a></li>
           <li><a href="/gallery">Gallery</a></li>
           <li><a href="/contact">Contact</a></li>

@@ -24,18 +24,19 @@ const brands = brandsPub(mode);
 const heroDesktop = getMedia(page.hero?.mediaDesktop);
 const heroMobile = getMedia(page.hero?.mediaMobile);
 
+/* C02 (24 Nov 2026): no private street address and no telephone number in
+   public structured data; the neighbourhood-level locality is enough. */
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'HairSalon',
   name: site.name,
   url: site.url,
-  telephone: site.phoneIntl,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: site.streetAddress,
     addressLocality: site.locality,
     addressCountry: 'NL',
   },
+  areaServed: site.onLocationArea,
   sameAs: [site.instagram],
   description: page.seo.description,
 };
@@ -65,7 +66,16 @@ const jsonLd = {
       <div class="hero-landing-content">
         <div class="hero-mark"><Monogram /></div>
         <div class="hero-text">
-          <a class="btn btn-on-image hero-book" href={page.hero.bookingHref}>{page.hero.bookingLabel}</a>
+          {page.hero.line && <p class="hero-line">{page.hero.line}</p>}
+          <div class="hero-landing-actions">
+            <a class="btn btn-on-image hero-book" href={page.hero.bookingHref}>{page.hero.bookingLabel}</a>
+            {page.hero.secondaryLabel && (
+              <a class="hero-secondary-link" href={page.hero.secondaryHref}>
+                {page.hero.secondaryLabel}
+                <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -170,22 +180,17 @@ const jsonLd = {
           </div>
         </div>
         <div class="reveal">
-          <h3 style="font-family: var(--font-body); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700;">For businesses</h3>
+          <h3 style="font-family: var(--font-body); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700;">{page.practical.asideHeading ?? 'Also at Maison Coiffure'}</h3>
           <ul class="explorer" style="margin-top: 10px;">
-            <li>
-              <a class="explorer-link" href="/for-businesses/corporate-salon">
-                <span class="explorer-name">Corporate Salon</span>
-                <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span class="explorer-sum">A tailored salon day at your workplace or coworking space.</span>
-              </a>
-            </li>
-            <li>
-              <a class="explorer-link" href="/for-businesses/care-homes">
-                <span class="explorer-name">Care Homes</span>
-                <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span class="explorer-sum">Gentle, personal care for residents in familiar surroundings.</span>
-              </a>
-            </li>
+            {(page.practical.asideLinks ?? []).map((l: any) => (
+              <li>
+                <a class="explorer-link" href={l.href}>
+                  <span class="explorer-name">{l.label}</span>
+                  <svg class="arrow" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" fill="none"><path d="M1 6h15M11.5 1.5 16.5 6l-5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="explorer-sum">{l.note}</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

@@ -19,6 +19,9 @@ export const GET: APIRoute = () => {
   for (const r of listRecords('page')) {
     if (!r.published) continue;
     const slug = (r.published as any).slug ?? '';
+    // The alternate homepage is a side-by-side review composition; only the
+    // canonical homepage is listed for search engines.
+    if (slug === 'althome') continue;
     add(slug ? `/${slug}` : '/', r.updated_at);
   }
   for (const r of listRecords('treatment')) {

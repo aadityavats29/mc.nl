@@ -224,3 +224,62 @@ desktop/touch/reduced-motion, hover previews, drawer, no-JS, homepage order, boo
   are documented as an operator task, not yet an automated job (no infrastructure exists yet).
 - Password self-reset by email is not built (no mail service exists); recovery paths are in the
   owner guide.
+
+## 24 November 2026 client feedback — implemented 30 November 2026
+
+All 22 feedback requirements (H01-H06, N01-N08, B01-B05, C01-C03) and the alternate homepage
+brief (A1-A7, at `/althome`) are implemented. The full illustrated before/after evidence lives in
+`_handoff/feedback-2026-11/` (implementation report + althome comparison report). Highlights:
+
+- About now carries the owner's new biography (her wording, with "Before the scissors" and
+  "Why it fits together") and the light-grey-suit portrait (DSC_0664); MC Philosophy carries the
+  complete "MC Philosophy NEW" text (NEW/Philosophy.pages, her latest 24 Nov revision) with
+  IMG_3239. "Grey-hair transitions" is removed from Specialties.
+- Cut & Coach is a canonical page at `/treatments/cut-coach` (new copy verbatim, IMG_1202,
+  read-more section, Ways to book: €55 / €85 per hour / free introduction), in the main menu
+  directly above Workshops and in Treatments; the homepage hero carries "Hair, and if you want,
+  coaching. In the same chair." with a Discover Cut & Coach link.
+- Workshops (`/workshops`) replaces For Businesses: three workshops with early-bird prices,
+  dates, and a booking form (WhatsApp/email handoff, workshop + language + group size carried
+  through). `/for-businesses/corporate-salon` → 301 `/workshops`; Care Homes stays published
+  (reachable from footer/on-location) since the source does not withdraw the service.
+- Blog and the Gracefully Grey plan are retired everywhere (nav, pages, catalogue, booking,
+  specialties, metadata, sitemap); `/blog` → 301 `/`, `/treatments/grey-hair` → 301 `/treatments`.
+  Their content survives privately as unpublished Studio drafts.
+- Booking: colour treatments (permanent, semi-permanent, toner, foil/cap highlights) now appear
+  in the selector directly below the Colour & Highlight Consultation, which is FREE (€0, 15 min);
+  every €25-consultation and fee-deduction sentence is gone. Hair-length definitions live inside
+  the length control (side box removed; submitted values unchanged). Requests can be sent via
+  WhatsApp or email with identical content (accents/line breaks encoded).
+- Contact/location: booking link at the top, WhatsApp button without the visible number,
+  Instagram icon with accessible name, general mailbox (info@), neighbourhood-only location
+  ("Steigereiland Noord, Amsterdam-IJburg"; footer: "Steiger-eiland Noord or at your place, by
+  appointment only."), no street address or weekday list anywhere public (incl. JSON-LD and
+  meta descriptions). Booking date hint keeps the real Wednesday/Friday/Saturday constraint.
+- Photography: tightened crops on the homepage/gallery so hair dominates (H04/H06); new client
+  photos placed (gents/ladies haircuts, workshops, before/after pair on /althome).
+
+### Open items from this round (owner/implementer)
+
+1. MAILBOXES NOT VERIFIED: info@maisoncoiffure.nl and appointment@maisoncoiffure.nl are the
+   candidates used in one configuration source (Studio → Business details). Neither mailbox has
+   been provisioned/tested; the deck also mentions appointment@maisoncoifure.com (misspelled
+   domain, not used). Confirm spelling + domain, provision, and run inbound/reply tests BEFORE
+   launch. (B05 is Blocked until then.)
+2. "Demi colour": requested in the feedback, but no price or definition exists anywhere in the
+   client material (price list, brochure, booking spec). Semi-permanent colour and toner are
+   live with verified prices; demi colour was NOT added to avoid inventing a price. Ask Jolene
+   whether "demi" means the semi-permanent service or a separate service with its own price.
+3. Toner price discrepancy: the Oct-annotated brochure says "from €25 depending on hair-length
+   and thickness"; the September booking catalogue (implemented) has from €30/40/50 by length;
+   price list V1 said €21,95–€60. The catalogue tiers are live; confirm with Jolene.
+4. Workshop source typos normalised: "LENGHT"→"length", "Januari"→"January"; the January/March
+   dates listed under "January 2026" follow December 2026 and are presented as 2027. Early-bird
+   deadline for blow-drying says "until 1 December" (no year) — assumed 2026.
+5. Client-photo publication permission remains globally unconfirmed (all new client photos are
+   flagged needs-permission in the media registry, incl. IMG_1202 which shows a client's face
+   in the mirror, and the workshop photos).
+6. The Superloop stays at "from €89" (Sept catalogue); the brochure page says from €55 — still
+   an open discrepancy for the owner.
+7. `/althome` is live for side-by-side review (excluded from the sitemap); decide later whether
+   it replaces `/`, stays, or is removed.

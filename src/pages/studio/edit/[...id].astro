@@ -229,18 +229,24 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
           </div>
           <Field path="whatsappBase" label="WhatsApp link" value={d.whatsappBase} help="Normally https://wa.me/ followed by the number." />
           <div class="field-row">
-            <Field path="email" label="Email address" value={d.email} help="The mailbox itself must exist; activation is still an open item." />
-            <Field path="instagram" label="Instagram" value={d.instagram} />
+            <Field path="email" label="Appointments email" value={d.email} help="Used for appointment and workshop requests. The mailbox itself must exist; activation is still an open item." />
+            <Field path="emailGeneral" label="General enquiries email" value={d.emailGeneral} help="Shown on Contact and in the footer. Activation is still an open item." />
+          </div>
+          <div class="field-row">
+            <Field path="instagram" label="Instagram link" value={d.instagram} />
+            <Field path="instagramHandle" label="Instagram handle" value={d.instagramHandle} help="Used for the icon's accessible name, e.g. @maisoncoiffure.nl" />
           </div>
         </div>
         <div class="panel">
-          <h2>Address and appointments</h2>
+          <h2>Location and appointments</h2>
+          <p class="help" style="margin-bottom: 14px;">Per the owner's 24 Nov 2026 feedback, the private street address is never published; the public location is the neighbourhood only.</p>
+          <Field path="addressLine" label="Public location (Contact page)" value={d.addressLine} help='E.g. "Steigereiland Noord, Amsterdam-IJburg"' />
+          <Field path="footerVisitLine" label="Footer visit line" value={d.footerVisitLine} help='The owner&#39;s exact wording, e.g. "Steiger-eiland Noord or at your place, by appointment only."' />
           <div class="field-row">
-            <Field path="streetAddress" label="Street and number" value={d.streetAddress} />
             <Field path="locality" label="City" value={d.locality} />
+            <Field path="availability" label="Public availability" value={d.availability} help='Public copy shows no weekday list, just "By appointment only".' />
           </div>
-          <Field path="addressLine" label="Address as shown on the site" value={d.addressLine} />
-          <Field path="availability" label="Appointment days" value={d.availability} />
+          <Field path="bookingDays" label="Booking-day hint" value={d.bookingDays} help="The real scheduling constraint, shown only in the booking form's date hint." />
           <Field path="walkIns" label="Walk-ins note" value={d.walkIns} />
           <Field path="onLocationArea" label="On-location area" value={d.onLocationArea} />
         </div>
@@ -634,7 +640,7 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
           <h2>Group</h2>
           <div class="field-row">
             <Field path="title" label="Group name" value={d.title} problem={problemFor('title')} />
-            <Field path="category" label="Category" value={d.category} widget="select" options={['Haircuts','Styling','Colour','Highlights','Hair Care','Superloop','Gracefully Grey','Massage','Coaching'].map((c) => ({ value: c, label: c }))} />
+            <Field path="category" label="Category" value={d.category} widget="select" options={['Haircuts','Styling','Colour','Highlights','Hair Care','Superloop','Massage','Cut & Coach','Gracefully Grey (retired)','Gracefully Grey'].map((c) => ({ value: c, label: c }))} />
           </div>
           <Field path="sharedCopy" label="Shared explanation above the prices" value={d.sharedCopy} widget="textarea" />
           <Field path="globalCondition" label="Show the shared price condition beneath this group" value={d.globalCondition} widget="checkbox" />

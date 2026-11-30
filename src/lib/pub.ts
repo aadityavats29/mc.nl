@@ -11,9 +11,10 @@ export function modeOf(Astro: Readonly<AstroGlobal>): Mode {
 }
 
 export interface SiteSettings {
-  name: string; tagline: string; addressLine: string; streetAddress: string; locality: string;
-  phoneDisplay: string; phoneIntl: string; whatsappBase: string; email: string; instagram: string;
-  availability: string; walkIns: string; onLocationArea: string; url: string;
+  name: string; tagline: string; addressLine: string; footerVisitLine: string; locality: string;
+  phoneDisplay: string; phoneIntl: string; whatsappBase: string;
+  email: string; emailGeneral: string; instagram: string; instagramHandle: string;
+  availability: string; bookingDays: string; walkIns: string; onLocationArea: string; url: string;
 }
 
 export function sitePub(mode: Mode): SiteSettings {

@@ -256,7 +256,8 @@ for (const w of [320, 1440]) {
   await page.goto(BASE + '/althome', { waitUntil: 'networkidle' });
   const body = await page.textContent('body');
   ok('althome: hero line, prices and booking action present', body.includes('Hair, and if you want, coaching. In the same chair.') && /€35/.test(body) && (await page.locator('a[href="/book"]').count()) >= 2);
-  ok('althome: free consultation beside colour option', /First visit: Free · €0|Free · €0/.test(body));
+  ok('althome: pricing section is the homepage explorer (same markup)', (await page.locator('#treatments.section-surface [data-explorer]').count()) >= 1);
+  ok('althome: free first-colour consultation offered', /free 15-minute consultation \(€0\)/i.test(body));
   ok('althome: no retired offers', !/Gracefully Grey/i.test(body) && !/Corporate Salon/i.test(body));
   await page.check('input[name="alt-finder"][value="colour"]', { force: true });
   await page.waitForTimeout(200);

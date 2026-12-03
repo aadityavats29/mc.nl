@@ -74,6 +74,7 @@ export function newListItem(listPath: string, kind: string): any {
   if (listPath === 'sections') return (SECTION_LIBRARY[kind] ?? SECTION_LIBRARY.richtext)();
   if (listPath === 'options') return { name: '', copy: '', priceType: 'fixed', amount: null, duration: '' };
   if (listPath.endsWith('cards')) return { media: '', label: '', title: '', summary: '', href: '/', cta: 'Read more', visible: true };
+  if (listPath === 'pairs') return { label: '', before: '', after: '', visible: true };
   if (listPath === 'notes') return '';
   if (listPath === 'steps') return { t: '', d: '' };
   if (listPath.endsWith('items')) return { label: '', href: '/', children: [] };

@@ -516,7 +516,28 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
 
         {d.template === 'gallery' && (
           <div class="panel">
-            <h2>Photos</h2>
+            <h2>Before &amp; after pairs</h2>
+            <p class="help" style="margin-bottom: 14px;">Each pair is shown side by side on the Gallery page, labelled Before and After. Use photos of the same client from the same visit.</p>
+            {(d.pairs ?? []).map((pr: any, i: number) => (
+              <div class={`section-card${pr.visible === false ? ' hidden-section' : ''}`}>
+                <div class="section-card-head">
+                  <b>{pr.label || `Pair ${i + 1}`}</b>
+                  <ListTools listPath="pairs" index={i} canHide={true} hidden={pr.visible === false} />
+                </div>
+                <Field path={`pairs.${i}.label`} label="Caption" value={pr.label} />
+                <div class="field-row">
+                  <MediaPicker path={`pairs.${i}.before`} label="Before photo" value={pr.before} allowNone={false} problem={problemFor(`pairs.${i}.before`)} />
+                  <MediaPicker path={`pairs.${i}.after`} label="After photo" value={pr.after} allowNone={false} problem={problemFor(`pairs.${i}.after`)} />
+                </div>
+              </div>
+            ))}
+            <button class="btn small" type="submit" name="listop" value="add|pairs|-1">Add a before/after pair</button>
+          </div>
+        )}
+
+        {d.template === 'gallery' && (
+          <div class="panel">
+            <h2>Single photos</h2>
             {(d.media ?? []).map((m: string, i: number) => (
               <div style="display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end;">
                 <MediaPicker path={`media.${i}`} label={`Photo ${i + 1}`} value={m} allowNone={false} problem={problemFor(`media.${i}`)} />
@@ -525,7 +546,7 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
             ))}
             <button class="btn small" type="submit" name="listop" value="add|media|-1">Add a photo</button>
             <Field path="note" label="Note under the gallery" value={d.note} widget="rich" />
-            <p class="help">Before/after pairs are only ever labelled once the owner has verified the pairing; unverified photos appear as ordinary gallery images.</p>
+            <p class="help">Single results appear below the before/after pairs.</p>
           </div>
         )}
 

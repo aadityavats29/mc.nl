@@ -12,8 +12,8 @@
  * location, and the alternate homepage at /althome.
  */
 import { randomBytes } from 'node:crypto';
-import { db, now, getConfig, setConfig } from './db';
-import { createRecord } from './content';
+import { getPool, ensureSchema, sync, now, type Queryable } from './db';
+import { insertRecord } from './content';
 import { site, nav, hairLengths, globalPriceCondition } from '../data/site';
 import {
   haircuts, curlyHaircuts, signatureBlowDry, colourConsultation, permanentColour,
@@ -24,27 +24,61 @@ import { explorerRows } from '../data/explorer';
 import { images } from '../data/images';
 import { galleryPairs } from '../data/gallery-pairs';
 
-function publishSeed(id: string) {
-  db.prepare(
-    'UPDATE records SET published = draft, published_version = draft_version, ever_published = 1 WHERE id = ?'
-  ).run(id);
-  db.prepare('INSERT INTO events(kind, record_id, at) VALUES(?,?,?)').run('publish', id, now());
-}
+/* The seed is collected first, then written in ONE transaction (all or
+   nothing), guarded by an advisory lock so two cold-starting servers can
+   never seed twice. */
+type SeedOp = (c: Queryable) => Promise<void>;
+let ops: SeedOp[] = [];
 
 function seedRecord(id: string, type: string, title: string, data: any, publish = true) {
-  createRecord(id, type, title, data, 'seed');
-  if (publish) publishSeed(id);
+  ops.push((c) => insertRecord(c, id, type, title, data, 'seed', publish));
 }
 
-export function ensureSeeded(): void {
-  const n = (db.prepare('SELECT COUNT(*) AS n FROM records').get() as any).n;
-  if (n > 0) return;
+const SEED_LOCK = 72_431_001;
+
+/** Schema + first-run content. Runs once per server instance. */
+export async function ensureSeeded(): Promise<void> {
+  await ensureSchema();
+  const client = await getPool().connect();
+  let seededNow = false;
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock($1)', [SEED_LOCK]);
+    const n = (await client.query('SELECT COUNT(*)::int AS n FROM records')).rows[0].n;
+    if (n === 0) {
+      ops = [];
+      collectSeed();
+      for (const op of ops) await op(client);
+      ops = [];
+      await client.query(
+        `INSERT INTO config(key, value) VALUES('content_rev', '1')
+         ON CONFLICT(key) DO UPDATE SET value = ((config.value)::bigint + 1)::text`
+      );
+      seededNow = true;
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  await sync(seededNow);
+}
+
+function collectSeed(): void {
 
   /* ---- media registry (web derivatives already in /public/images) ---- */
-  const insertMedia = db.prepare(
-    `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
-     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-  );
+  const insertMedia = {
+    run: (...v: unknown[]) =>
+      ops.push(async (c) => {
+        await c.query(
+          `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+          v
+        );
+      }),
+  };
   const pairImages = galleryPairs.flatMap((p) => [p.before, p.after]);
   for (const img of [...Object.values(images), ...pairImages]) {
     const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
@@ -562,13 +596,26 @@ Payment by family or institutional invoicing can both be discussed. A quiet spac
   });
 
   /* ---- retired URLs (24 Nov 2026): deliberate successors ---- */
-  const addRedirect = db.prepare('INSERT OR REPLACE INTO redirects(from_path, to_path, created_at) VALUES(?,?,?)');
-  addRedirect.run('/blog', '/', now());
-  addRedirect.run('/treatments/grey-hair', '/treatments', now());
-  addRedirect.run('/for-businesses/corporate-salon', '/workshops', now());
-
-  if (!getConfig('assistant_token')) {
-    setConfig('assistant_token', randomBytes(24).toString('hex'));
-  }
-  setConfig('seeded_at', now());
+  const redirects: [string, string][] = [
+    ['/blog', '/'],
+    ['/treatments/grey-hair', '/treatments'],
+    ['/for-businesses/corporate-salon', '/workshops'],
+  ];
+  ops.push(async (c) => {
+    for (const [from, to] of redirects) {
+      await c.query(
+        `INSERT INTO redirects(from_path, to_path, created_at) VALUES($1,$2,$3)
+         ON CONFLICT(from_path) DO UPDATE SET to_path = excluded.to_path`,
+        [from, to, now()]
+      );
+    }
+    await c.query(
+      `INSERT INTO config(key, value) VALUES('assistant_token', $1) ON CONFLICT(key) DO NOTHING`,
+      [randomBytes(24).toString('hex')]
+    );
+    await c.query(
+      `INSERT INTO config(key, value) VALUES('seeded_at', $1) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [now()]
+    );
+  });
 }

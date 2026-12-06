@@ -5,7 +5,7 @@
  * where shared records are used.
  */
 import { randomUUID } from 'node:crypto';
-import { db, now } from './db';
+import { tx, now, snapRecords } from './db';
 import { getRecord, listRecords, getMedia, recordStatus, type ContentRecord } from './content';
 
 /* ---------------- form → draft ---------------- */
@@ -213,7 +213,7 @@ export function validateForPublish(rec: ContentRecord): Problem[] {
 /* ---------------- shared-record usage ("Used on…") ---------------- */
 
 export function usedOn(needle: string, excludeId?: string): { id: string; title: string; type: string }[] {
-  const rows = db.prepare('SELECT id, type, title, draft, published FROM records').all() as any[];
+  const rows = snapRecords();
   const out: { id: string; title: string; type: string }[] = [];
   for (const r of rows) {
     if (r.id === excludeId) continue;
@@ -234,11 +234,17 @@ export function publicPathOf(rec: ContentRecord): string | null {
   return null;
 }
 
-export function addRedirect(from: string, to: string): void {
+export async function addRedirect(from: string, to: string): Promise<void> {
   if (!from || from === to) return;
-  db.prepare('INSERT INTO redirects(from_path, to_path, created_at) VALUES(?,?,?) ON CONFLICT(from_path) DO UPDATE SET to_path = excluded.to_path').run(from, to, now());
-  // Never redirect a path onto itself through a chain.
-  db.prepare('DELETE FROM redirects WHERE from_path = ?').run(to);
+  await tx(async (c) => {
+    await c.query(
+      `INSERT INTO redirects(from_path, to_path, created_at) VALUES($1,$2,$3)
+       ON CONFLICT(from_path) DO UPDATE SET to_path = excluded.to_path`,
+      [from, to, now()]
+    );
+    // Never redirect a path onto itself through a chain.
+    await c.query('DELETE FROM redirects WHERE from_path = $1', [to]);
+  });
 }
 
 /* ---------------- labels ---------------- */

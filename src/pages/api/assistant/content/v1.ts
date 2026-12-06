@@ -31,7 +31,7 @@ function sectionText(sections: any[] = []): string {
     .join('\n\n');
 }
 
-export const GET: APIRoute = ({ request }) => {
+export const GET: APIRoute = async ({ request }) => {
   const token = getConfig('assistant_token');
   const header = request.headers.get('authorization') ?? '';
   if (!token || header !== `Bearer ${token}`) {
@@ -150,8 +150,8 @@ export const GET: APIRoute = ({ request }) => {
     records.push({ id: b.id, type: 'brand', title: c.name, state: 'active' });
   }
 
-  const withdrawn = withdrawnRecordIds().map((w) => ({ id: w.id, state: 'withdrawn', withdrawnAt: w.at }));
-  const ev = lastEvent();
+  const withdrawn = (await withdrawnRecordIds()).map((w) => ({ id: w.id, state: 'withdrawn', withdrawnAt: w.at }));
+  const ev = await lastEvent();
 
   return new Response(
     JSON.stringify(

@@ -181,7 +181,7 @@ questions remain: landscape hero, client publication permissions, verified befor
 
 ## Maison Coiffure Studio + AI-ready foundation (implemented)
 
-The site now runs as a served app (Astro SSR + SQLite in `data/mc.db`) with the private `/studio`
+The site now runs as a served app (Astro SSR; storage moved to Neon Postgres on 6 Dec 2026, see README) with the private `/studio`
 control centre. Delivered against the Studio brief:
 
 - Real sign-in (first-run owner setup, scrypt-hashed passwords, server-side sessions), Owner /
@@ -220,8 +220,8 @@ desktop/touch/reduced-motion, hover previews, drawer, no-JS, homepage order, boo
 - Reordering uses accessible Move up/down buttons (no drag-and-drop yet).
 - Live side-by-side preview is an embedded draft-preview frame refreshed on save, not keystroke-live.
 - The "Edit this page" shortcut opens the page's Studio editor (no click-to-section mapping yet).
-- SQLite is the vendor-neutral durable store pending a hosting decision; daily backups ≥30 days
-  are documented as an operator task, not yet an automated job (no infrastructure exists yet).
+- Storage: Neon Postgres since 6 Dec 2026 (was SQLite); backups via Neon point-in-time restore
+  plus the Studio JSON export.
 - Password self-reset by email is not built (no mail service exists); recovery paths are in the
   owner guide.
 

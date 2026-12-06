@@ -22,6 +22,7 @@ import {
 } from '../data/services';
 import { explorerRows } from '../data/explorer';
 import { images } from '../data/images';
+import { galleryPairs } from '../data/gallery-pairs';
 
 function publishSeed(id: string) {
   db.prepare(
@@ -44,10 +45,11 @@ export function ensureSeeded(): void {
     `INSERT INTO media(id, kind, base, ext, widths, w, h, alt, caption, credit, status, focal_x, focal_y, focal_xm, focal_ym, origin, created_at)
      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   );
-  for (const img of Object.values(images)) {
+  const pairImages = galleryPairs.flatMap((p) => [p.before, p.after]);
+  for (const img of [...Object.values(images), ...pairImages]) {
     const clientPhoto = img.source.startsWith('Before-After') || img.source.startsWith('Images/')
       || img.slug === 'cut-coach-chair' || img.slug.startsWith('gents-') || img.slug.startsWith('ladies-')
-      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-');
+      || img.slug === 'haircut-lob-new' || img.slug.startsWith('workshop-') || img.slug.startsWith('ba-');
     insertMedia.run(
       img.slug, 'static', `/images/${img.slug}`, 'webp', JSON.stringify(img.widths),
       img.w, img.h, img.alt, '', '',
@@ -317,7 +319,7 @@ Whether in a boardroom, between cultures or in my chair, I keep ending up in the
     },
     hero: {
       visible: true,
-      mediaDesktop: 'hero-wide', mediaMobile: 'hero-curls',
+      mediaDesktop: 'hero-portrait-wide', mediaMobile: 'hero-portrait-tall',
       line: 'Hair, and if you want, coaching. In the same chair.',
       bookingLabel: 'Book an appointment', bookingHref: '/book',
       secondaryLabel: 'Discover Cut & Coach', secondaryHref: '/treatments/cut-coach',
@@ -504,10 +506,11 @@ Payment by family or institutional invoicing can both be discussed. A quiet spac
 
   seedRecord('page:gallery', 'page', 'Gallery', {
     slug: 'gallery', template: 'gallery', eyebrow: 'Gallery',
-    seo: { title: 'Gallery', description: 'Recent work from Maison Coiffure: haircuts, curls and colour, photographed in and around the salon.' },
-    heading: 'Recent work',
-    lede: 'Real hair, real clients, no filters: haircuts, curls and colour from the Maison Coiffure chair.',
-    media: ['hero-curls', 'grey-bob', 'colour-copper', 'haircut-bob', 'highlights-blonde', 'curls-defined', 'haircut-lob-new', 'curls-long', 'grey-long', 'gents-texture', 'haircut-short', 'care-waves', 'haircut-layers', 'ladies-lob'],
+    seo: { title: 'Gallery', description: 'Before and after: haircuts, curls and colour from Maison Coiffure, with each transformation shown side by side.' },
+    heading: 'Before & after',
+    lede: 'Real hair, real clients, no filters: each transformation shown side by side, straight from the Maison Coiffure chair.',
+    pairs: galleryPairs.map((p) => ({ label: p.label, before: p.before.slug, after: p.after.slug, visible: true })),
+    media: ['haircut-lob-new', 'ladies-lob', 'gents-texture', 'haircut-layers', 'gents-short', 'philosophy-look'],
     note: 'More of the day-to-day lives on [Instagram](https://www.instagram.com/maisoncoiffure.nl/). If your hair appears here and you would like it taken down, [let us know](/contact) and it will be.',
   });
 

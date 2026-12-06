@@ -203,6 +203,20 @@ export const images = {
     w: 2999, h: 4970, widths: W,
     source: 'Images/Before.jpeg (client-supplied before/after pair)',
   },
+  /** Homepage hero (Dec 2026 owner request: show a face, not the back of a
+   *  head). Temporary until the owner supplies a better/landscape image. */
+  heroPortraitWide: {
+    slug: 'hero-portrait-wide',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 2900, h: 1812, widths: [480, 800, 1200, 1800, 2400],
+    source: 'Website pages/02. About/Philosophy MC/NEW/IMG_3239.jpeg (landscape crop)',
+  },
+  heroPortraitTall: {
+    slug: 'hero-portrait-tall',
+    alt: 'A client with long, glossy brown layered hair, looking back over her shoulder.',
+    w: 3200, h: 4948, widths: [480, 800, 1200, 1800, 2400],
+    source: 'Website pages/02. About/Philosophy MC/NEW/IMG_3239.jpeg (portrait crop)',
+  },
   workAfterBrown: {
     slug: 'work-after-brown',
     alt: 'The same hair after its cut: soft layers, shape and shine.',

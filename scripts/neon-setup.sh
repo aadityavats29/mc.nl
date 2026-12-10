@@ -7,8 +7,8 @@
 # prints is also written to neon-setup.log with passwords/connection strings
 # masked, so it can be checked afterwards. Nothing is pushed to GitHub.
 #
-#  1. Neon CLI, sign-in, `neon init`, `neon deploy` (DATABASE_URL -> .env.local)
-#  2. npm install, schema migration, `npm run build`
+#  1. Neon CLI, sign-in, npm install, `neon init`, `neon deploy` (DATABASE_URL -> .env.local)
+#  2. Schema migration, `npm run build`
 #  3. Start the site on the PRODUCTION branch: it seeds itself into Neon;
 #     read-only smoke test; restart; smoke again (data must persist)
 #  4. On a THROWAWAY Neon branch: full Studio + site acceptance suites and a
@@ -69,7 +69,10 @@ if ! "${NEON[@]}" me > /dev/null 2>&1; then
   "${NEON[@]}" login || { echo "Neon sign-in failed. Run: neon login   then run this script again." | tee -a "$LOG"; exit 1; }
 fi
 run "${NEON[@]}" me
-step "neon init" "${NEON[@]}" init -y --org-id "$ORG" --project-id "$PROJECT" --branch production --services postgres
+# Dependencies first: neon.ts imports @neon/config, so `neon deploy` needs node_modules.
+step "npm install" npm install --no-audit --no-fund
+# --no-agent-setup: the Claude plugin is already installed; trying Codex/VS Code timed out.
+step "neon init" "${NEON[@]}" init -y --no-agent-setup --org-id "$ORG" --project-id "$PROJECT" --branch production --services postgres
 step "neon deploy" "${NEON[@]}" deploy
 if ! grep -qs '^DATABASE_URL=' .env.local .env; then
   step "neon env pull" "${NEON[@]}" env pull
@@ -77,8 +80,7 @@ fi
 grep -qs '^DATABASE_URL=' .env.local .env || { echo "No DATABASE_URL in .env.local/.env after deploy; stopping." | tee -a "$LOG"; exit 1; }
 echo "DATABASE_URL present in: $(grep -ls '^DATABASE_URL=' .env.local .env | tr '\n' ' ')" | tee -a "$LOG"
 
-say "2. Install, migrate, build"
-step "npm install" npm install --no-audit --no-fund
+say "2. Migrate, build"
 step "db:migrate" npm run db:migrate
 step "build" npm run build
 

@@ -45,6 +45,13 @@ function loadLocalEnv(): void {
 
 let pool: pg.Pool | null = null;
 
+/** Neon connection strings say sslmode=require, which pg already treats as
+ *  verify-full (and warns about). Say verify-full explicitly: same security,
+ *  no warning. */
+function normaliseSsl(url: string): string {
+  return url.replace(/([?&])sslmode=(require|prefer|verify-ca)(?=&|$)/, '$1sslmode=verify-full');
+}
+
 export function getPool(): pg.Pool {
   if (pool) return pool;
   loadLocalEnv();
@@ -54,7 +61,18 @@ export function getPool(): pg.Pool {
       'DATABASE_URL is not set. Run `neon env pull` locally, or add DATABASE_URL (Neon pooled connection string) to the Vercel project settings.'
     );
   }
-  pool = new pg.Pool({ connectionString, max: 5, idleTimeoutMillis: 10_000 });
+  pool = new pg.Pool({
+    connectionString: normaliseSsl(connectionString),
+    max: 5,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 20_000,
+  });
+  // Neon closes idle connections (and suspends idle computes). Without this
+  // listener a dropped idle connection is an unhandled 'error' event that
+  // crashes the whole Node process; with it the pool simply reconnects.
+  pool.on('error', (err) => {
+    console.warn('[db] idle connection closed by the server:', err.message);
+  });
   attachDatabasePool(pool);
   return pool;
 }
@@ -171,18 +189,21 @@ let snap: Snapshot | null = null;
 let inflight: Promise<void> | null = null;
 
 async function load(rev: string): Promise<void> {
-  const [records, media, redirects, config] = await Promise.all([
-    q<RecordRow>('SELECT * FROM records ORDER BY id'),
-    q<MediaRow>('SELECT * FROM media ORDER BY created_at DESC, id'),
-    q<{ from_path: string; to_path: string }>('SELECT from_path, to_path FROM redirects'),
-    q<{ key: string; value: string }>('SELECT key, value FROM config'),
-  ]);
+  // One round trip (one connection) for the whole snapshot.
+  const row = await q1<{ records: RecordRow[] | null; media: MediaRow[] | null; redirects: any[] | null; config: any[] | null }>(`
+    SELECT
+      (SELECT json_agg(r ORDER BY r.id) FROM records r) AS records,
+      (SELECT json_agg(m ORDER BY m.created_at DESC, m.id) FROM media m) AS media,
+      (SELECT json_agg(json_build_object('from_path', from_path, 'to_path', to_path)) FROM redirects) AS redirects,
+      (SELECT json_agg(json_build_object('key', key, 'value', value)) FROM config) AS config`);
+  const records = row?.records ?? [];
+  const media = row?.media ?? [];
   snap = {
     rev,
     records: new Map(records.map((r) => [r.id, r])),
     media: new Map(media.map((m) => [m.id, m])),
-    redirects: new Map(redirects.map((r) => [r.from_path, r.to_path])),
-    config: new Map(config.map((c) => [c.key, c.value])),
+    redirects: new Map((row?.redirects ?? []).map((r) => [r.from_path, r.to_path])),
+    config: new Map((row?.config ?? []).map((c) => [c.key, c.value])),
   };
 }
 

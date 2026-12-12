@@ -236,7 +236,7 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
           <h2>Location and appointments</h2>
           <p class="help" style="margin-bottom: 14px;">Per the owner's 24 Nov 2026 feedback, the private street address is never published; the public location is the neighbourhood only.</p>
           <Field path="addressLine" label="Public location (Contact page)" value={d.addressLine} help='E.g. "Steigereiland Noord, Amsterdam-IJburg"' />
-          <Field path="footerVisitLine" label="Footer visit line" value={d.footerVisitLine} help='The owner&#39;s exact wording, e.g. "Steiger-eiland Noord or at your place, by appointment only."' />
+          <Field path="footerVisitLine" label="Footer visit line" value={d.footerVisitLine} help='The owner&#39;s exact wording, e.g. "Steigereiland Noord or at your place, by appointment only."' />
           <div class="field-row">
             <Field path="locality" label="City" value={d.locality} />
             <Field path="availability" label="Public availability" value={d.availability} help='Public copy shows no weekday list, just "By appointment only".' />
@@ -656,7 +656,7 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
           <h2>Group</h2>
           <div class="field-row">
             <Field path="title" label="Group name" value={d.title} problem={problemFor('title')} />
-            <Field path="category" label="Category" value={d.category} widget="select" options={['Haircuts','Styling','Colour','Highlights','Hair Care','Superloop','Massage','Cut & Coach','Gracefully Grey (retired)','Gracefully Grey'].map((c) => ({ value: c, label: c }))} />
+            <Field path="category" label="Category" value={d.category} widget="select" options={['Haircuts','Styling','Colour','Highlights','Hair Care','Massage','Cut & Coach','Gracefully Grey (retired)','Gracefully Grey'].map((c) => ({ value: c, label: c }))} />
           </div>
           <Field path="sharedCopy" label="Shared explanation above the prices" value={d.sharedCopy} widget="textarea" />
           <Field path="globalCondition" label="Show the shared price condition beneath this group" value={d.globalCondition} widget="checkbox" />
@@ -674,11 +674,28 @@ const groupOptions = listRecords('service-group').map((g) => ({ value: (g.draft 
                   { value: 'fixed', label: 'Fixed price' },
                   { value: 'from', label: 'From price (may vary with product/time)' },
                   { value: 'consultation', label: 'Consultation fee (deducted from the treatment)' },
+                  { value: 'extra', label: 'Surcharge (shown as + €…)' },
                   { value: 'quote', label: 'Personal quotation (no amount shown)' },
                 ]} />
-                <Field path={`options.${i}.amount`} label="Amount (€)" value={o.amount} widget="number" problem={problemFor(`options.${i}.amount`)} help="Leave empty for a personal quotation. An unknown amount never becomes €0." />
+                {!o.byLength && <Field path={`options.${i}.amount`} label="Amount (€)" value={o.amount} widget="number" problem={problemFor(`options.${i}.amount`)} help="Leave empty for a personal quotation. An unknown amount never becomes €0." />}
               </div>
-              <Field path={`options.${i}.duration`} label="Duration shown to customers" value={o.duration} help="Leave empty to keep the duration internal (haircuts) or unknown." />
+              <Field path={`options.${i}.byLength`} label="Price per hair length (a column each for short, medium and long hair)" value={o.byLength} widget="checkbox" />
+              {o.byLength && (
+                <Fragment>
+                  <div class="field-row">
+                    <Field path={`options.${i}.amountShort`} label="Short hair (€)" value={o.amountShort} widget="number" problem={problemFor(`options.${i}.amountShort`)} help="Empty = not available" />
+                    <Field path={`options.${i}.amountMedium`} label="Medium hair (€)" value={o.amountMedium} widget="number" />
+                    <Field path={`options.${i}.amountLong`} label="Long hair (€)" value={o.amountLong} widget="number" />
+                  </div>
+                  <div class="field-row">
+                    <Field path={`options.${i}.durationShort`} label="Time, short hair" value={o.durationShort} />
+                    <Field path={`options.${i}.durationMedium`} label="Time, medium hair" value={o.durationMedium} />
+                    <Field path={`options.${i}.durationLong`} label="Time, long hair" value={o.durationLong} />
+                  </div>
+                </Fragment>
+              )}
+              <Field path={`options.${i}.duration`} label={o.byLength ? 'Time for every length (when the same, e.g. 45 min)' : 'Time shown to customers'} value={o.duration} help="For example: 1 h to 1 h 30, 45 min." />
+              {o.priceText != null && <Field path={`options.${i}.priceText`} label="Price shown as (text)" value={o.priceText} help="Overrides the amount on the page, e.g. colour price + €40." />}
             </div>
           ))}
           <button class="btn" type="submit" name="listop" value="add|options|-1">Add a service</button>

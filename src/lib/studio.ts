@@ -72,7 +72,7 @@ export const SECTION_LIBRARY: Record<string, () => any> = {
 
 export function newListItem(listPath: string, kind: string): any {
   if (listPath === 'sections') return (SECTION_LIBRARY[kind] ?? SECTION_LIBRARY.richtext)();
-  if (listPath === 'options') return { name: '', copy: '', priceType: 'fixed', amount: null, duration: '' };
+  if (listPath === 'options') return { name: '', copy: '', priceType: 'fixed', amount: null, duration: '', byLength: false };
   if (listPath.endsWith('cards')) return { media: '', label: '', title: '', summary: '', href: '/', cta: 'Read more', visible: true };
   if (listPath === 'pairs') return { label: '', before: '', after: '', visible: true };
   if (listPath === 'notes') return '';
@@ -179,11 +179,14 @@ export function validateForPublish(rec: ContentRecord): Problem[] {
     if (!c.title?.trim()) err('title', 'The group needs a name.');
     (c.options ?? []).forEach((o: any, i: number) => {
       if (!o.name?.trim()) err(`options.${i}.name`, 'Every service needs a name.');
-      if (!['fixed', 'from', 'quote', 'consultation'].includes(o.priceType))
+      if (!['fixed', 'from', 'quote', 'consultation', 'extra'].includes(o.priceType))
         err(`options.${i}.priceType`, 'Choose how the price works.');
-      if (o.priceType !== 'quote' && (o.amount == null || Number.isNaN(o.amount)))
+      if (o.byLength) {
+        if (o.priceType !== 'quote' && ['amountShort', 'amountMedium', 'amountLong'].every((k) => o[k] == null || Number.isNaN(o[k])))
+          err(`options.${i}.amountShort`, 'Enter a price for at least one hair length (an empty length shows "Not available").');
+      } else if (o.priceType !== 'quote' && (o.amount == null || Number.isNaN(o.amount)))
         err(`options.${i}.amount`, 'A price amount is required unless the service is quoted personally. An unknown price stays a personal quotation; it never becomes €0.');
-      if (o.priceType === 'quote' && o.amount != null)
+      if (o.priceType === 'quote' && o.amount != null && !o.byLength)
         err(`options.${i}.amount`, 'A personally quoted service cannot also carry a fixed amount.');
     });
   }
@@ -229,7 +232,7 @@ export function usedOn(needle: string, excludeId?: string): { id: string; title:
 export function publicPathOf(rec: ContentRecord): string | null {
   const c: any = rec.draft;
   if (rec.type === 'page') return c.slug != null ? (c.slug ? `/${c.slug}` : '/') : null;
-  if (rec.type === 'treatment') return `/treatments/${c.slug}`;
+  if (rec.type === 'treatment') return c.path ?? `/treatments/${c.slug}`;
   if (rec.type === 'blogpost') return `/blog/${c.slug}`;
   return null;
 }

@@ -87,21 +87,27 @@ export const GET: APIRoute = async ({ request }) => {
   for (const r of listRecords('treatment')) {
     if (!r.published) continue;
     const c: any = r.published;
-    const url = `${base}/treatments/${c.slug}`;
+    const url = `${base}${c.path ?? `/treatments/${c.slug}`}`;
     const options: any[] = [];
     for (const gid of c.groups ?? []) {
       const g = groupById.get(gid)?.published as any;
       if (!g) continue;
       for (const o of g.options) {
-        options.push({
+        const base = {
           group: g.title,
-          name: o.name,
           description: o.copy ?? g.sharedCopy ?? '',
-          priceType: o.priceType, // fixed | from | quote | consultation
-          amountEUR: o.amount ?? null,
-          duration: o.duration ?? null,
+          priceType: o.priceType, // fixed | from | quote | consultation | extra (surcharge)
           consultationRequired: Boolean(g.consultationGated || g.id.includes('consultation') || o.priceType === 'quote'),
-        });
+        };
+        if (o.byLength) {
+          for (const [key, label] of [['Short', 'Short hair'], ['Medium', 'Medium hair'], ['Long', 'Long hair']]) {
+            const amount = o[`amount${key}`];
+            if (amount == null) continue; // not available at this length
+            options.push({ ...base, name: `${o.name}, ${label.toLowerCase()}`, hairLength: label, amountEUR: amount, duration: o[`duration${key}`] || o.duration || null });
+          }
+        } else {
+          options.push({ ...base, name: o.name, amountEUR: o.amount ?? null, priceText: o.priceText ?? null, duration: o.duration ?? null });
+        }
       }
     }
     records.push({
@@ -121,7 +127,7 @@ export const GET: APIRoute = async ({ request }) => {
     if (!r.published || !(r.published as any).active) continue;
     const c: any = r.published;
     records.push({
-      id: r.id, type: 'person', lang: 'en', url: `${base}/about/hairstylists`,
+      id: r.id, type: 'person', lang: 'en', url: `${base}/about/me`,
       title: c.displayName || 'The Maison Coiffure hairstylist',
       role: c.role,
       text: richTextToPlain(c.story ?? ''),
